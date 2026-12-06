@@ -40,6 +40,10 @@
             <i data-lucide="repeat" class="w-4 h-4 {% if 'recurring' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
             <span>Recurring</span>
           </a>
+          <a href="{% url 'debt_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="credit-card" class="w-4 h-4 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
+            <span>Debt</span>
+          </a>
           <a href="{% url 'settings' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
             <i data-lucide="settings" class="w-4 h-4 {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
             <span>Settings</span>
@@ -51,7 +55,6 @@
         <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Coming in Phase 2</p>
         <ul class="space-y-1 text-slate-500 select-none">
           <li class="flex items-center gap-3 px-3 py-1.5 opacity-60 cursor-not-allowed"><i data-lucide="pie-chart" class="w-4 h-4"></i><span>Salary Allocation</span></li>
-          <li class="flex items-center gap-3 px-3 py-1.5 opacity-60 cursor-not-allowed"><i data-lucide="credit-card" class="w-4 h-4"></i><span>Debt</span></li>
           <li class="flex items-center gap-3 px-3 py-1.5 opacity-60 cursor-not-allowed"><i data-lucide="trending-up" class="w-4 h-4"></i><span>Investments</span></li>
           <li class="flex items-center gap-3 px-3 py-1.5 opacity-60 cursor-not-allowed"><i data-lucide="target" class="w-4 h-4"></i><span>Goals &amp; Savings</span></li>
           <li class="flex items-center gap-3 px-3 py-1.5 opacity-60 cursor-not-allowed"><i data-lucide="activity" class="w-4 h-4"></i><span>Forecasting</span></li>

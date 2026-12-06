@@ -1,0 +1,17 @@
+{% load currency_tags %}
+<div class="grid grid-cols-3 gap-3 bg-slate-50 rounded-xl border border-slate-200 p-4 tabular-nums">
+  <div>
+    <p class="text-xs text-slate-500">Months Saved</p>
+    <p class="text-lg font-bold text-[#10B981]">{{ effect.months_saved }}</p>
+  </div>
+  <div>
+    <p class="text-xs text-slate-500">Interest Saved</p>
+    <p class="text-lg font-bold text-[#10B981]">{{ effect.interest_saved|inr }}</p>
+  </div>
+  <div>
+    <p class="text-xs text-slate-500">New Debt-Free</p>
+    <p class="text-sm font-semibold text-slate-900 mt-1">
+      {% if new_debt_free_date %}{{ new_debt_free_date|date:"M Y" }}{% else %}—{% endif %}
+    </p>
+  </div>
+</div>

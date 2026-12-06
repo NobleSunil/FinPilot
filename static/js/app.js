@@ -33,6 +33,17 @@ document.addEventListener("DOMContentLoaded", () => {
     cancelBtn.addEventListener("click", () => dialog.close());
   }
 
+  const toggleScheduleBtn = document.getElementById("toggle-schedule-rows");
+  if (toggleScheduleBtn) {
+    toggleScheduleBtn.addEventListener("click", () => {
+      const extras = document.querySelectorAll("[data-extra-schedule-row]");
+      const expanded = toggleScheduleBtn.getAttribute("data-expanded") === "true";
+      extras.forEach((row) => row.classList.toggle("hidden", expanded));
+      toggleScheduleBtn.setAttribute("data-expanded", expanded ? "false" : "true");
+      toggleScheduleBtn.textContent = expanded ? "Show all rows" : "Show first 12 rows";
+    });
+  }
+
   document.addEventListener("click", (event) => {
     const togglePwd = event.target.closest("[data-toggle-password]");
     if (togglePwd) {
