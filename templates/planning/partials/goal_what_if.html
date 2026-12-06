@@ -1,8 +1,8 @@
 {% load currency_tags %}
-<div class="grid sm:grid-cols-2 gap-3 bg-slate-50 rounded-xl border border-slate-200 p-4 tabular-nums">
+<div class="fp-fade-in grid sm:grid-cols-2 gap-3 bg-slate-50/90 rounded-xl border border-slate-200/80 p-4 tabular-nums">
   <div>
     <p class="text-xs text-slate-500">Months to Goal ({{ goal_name }})</p>
-    <p class="text-lg font-bold text-[#10B981]">
+    <p class="text-lg font-bold text-[#059669]">
       {% if months_eta is not None %}{{ months_eta }} mo{% if eta_date %} ({{ eta_date|date:"M Y" }}){% endif %}{% else %}—{% endif %}
     </p>
     <p class="text-xs text-slate-500 mt-0.5">At {{ monthly|inr }}/mo from {{ saved|inr }} saved</p>

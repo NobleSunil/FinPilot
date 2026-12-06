@@ -1,8 +1,8 @@
-<div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-200">
-  <div class="flex items-center justify-between">
-    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ label }}</p>
+<div class="fp-card fp-card-interactive p-5">
+  <div class="flex items-center justify-between gap-2">
+    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ label }}</p>
     {% if icon %}
-    <span class="w-9 h-9 rounded-xl flex items-center justify-center ring-1 ring-inset ring-black/5 {{ icon_bg|default:'bg-slate-100 text-slate-600' }}">
+    <span class="w-9 h-9 rounded-xl flex items-center justify-center ring-1 ring-inset ring-black/5 shrink-0 {{ icon_bg|default:'bg-slate-100 text-slate-600' }}">
       <i data-lucide="{{ icon }}" class="w-4 h-4"></i>
     </span>
     {% endif %}

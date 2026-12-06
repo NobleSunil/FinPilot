@@ -2,14 +2,14 @@
 {% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Goal — FinPilot{% endblock %}
 {% block page_title %}{% if is_edit %}Edit Goal{% else %}Add Goal{% endif %}{% endblock %}
 {% block content %}
-<div class="max-w-xl bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+<div class="max-w-xl fp-card p-6">
   <form method="post" class="space-y-4">
     {% csrf_token %}
     {% for field in form %}
       {% include "components/form_field.html" with field=field %}
     {% endfor %}
     <div class="flex items-center gap-3 pt-2">
-      <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+      <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-medium">
         {% if is_edit %}Save Changes{% else %}Save Goal{% endif %}
       </button>
       <a href="{% if is_edit %}{% url 'goal_detail' goal.pk %}{% else %}{% url 'goal_list' %}{% endif %}" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Cancel</a>

@@ -1,21 +1,21 @@
 {% load currency_tags %}
 {% if page_obj.object_list %}
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="fp-card fp-fade-in overflow-hidden">
   <div class="overflow-x-auto">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+      <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500">
         <tr>
-          <th class="px-4 py-3 font-semibold">Date</th>
-          <th class="px-4 py-3 font-semibold">Category</th>
-          <th class="px-4 py-3 font-semibold">Description</th>
-          <th class="px-4 py-3 font-semibold">Kind</th>
-          <th class="px-4 py-3 font-semibold text-right">Amount</th>
-          <th class="px-4 py-3 font-semibold text-right">Actions</th>
+          <th class="px-4 py-3.5 font-semibold">Date</th>
+          <th class="px-4 py-3.5 font-semibold">Category / Target</th>
+          <th class="px-4 py-3.5 font-semibold">Description</th>
+          <th class="px-4 py-3.5 font-semibold">Kind</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Amount</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
         {% for tx in page_obj.object_list %}
-        <tr class="hover:bg-slate-50/70 transition-colors">
+        <tr class="fp-table-row">
           <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ tx.date|date:"d M Y" }}</td>
           <td class="px-4 py-3 font-medium text-slate-900">
             {% if tx.category %}
@@ -32,31 +32,31 @@
           </td>
           <td class="px-4 py-3 text-slate-600">{{ tx.description|default:"—" }}</td>
           <td class="px-4 py-3">
-            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-emerald-700{% elif tx.kind == 'expense' %}bg-slate-100 text-slate-700{% else %}bg-blue-50 text-blue-700{% endif %}">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60{% elif tx.kind == 'expense' %}bg-slate-100 text-slate-700{% else %}bg-blue-50 text-blue-700 ring-1 ring-blue-200/60{% endif %}">
               {{ tx.get_kind_display }}
             </span>
           </td>
-          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#10B981]{% elif tx.kind == 'expense' %}text-slate-900{% else %}text-blue-600{% endif %}">
+          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#059669]{% elif tx.kind == 'expense' %}text-slate-900{% else %}text-blue-600{% endif %}">
             {% if tx.kind == 'income' %}+{% elif tx.kind == 'expense' %}-{% endif %}{{ tx.amount|inr }}
           </td>
-          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-3 fp-row-actions">
             <a href="{% url 'transaction_edit' tx.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
             <button
               type="button"
               data-confirm-delete
               data-delete-url="{% url 'transaction_delete' tx.pk %}"
-              data-delete-message="Delete transaction '{{ tx.category.name }} ({{ tx.amount|inr }})'?"
-              class="text-red-600 hover:text-red-700 font-medium"
+              data-delete-message="Delete transaction '{{ tx.amount|inr }}'?"
+              class="text-rose-600 hover:text-rose-700 font-medium"
             >Delete</button>
           </td>
         </tr>
         {% endfor %}
       </tbody>
-      <tfoot class="bg-slate-50 border-t border-slate-200 text-xs font-semibold text-slate-700">
+      <tfoot class="bg-slate-50/80 border-t border-slate-200/80 text-xs font-semibold text-slate-700 tabular-nums">
         <tr>
-          <td colspan="4" class="px-4 py-3">Filtered Totals</td>
-          <td colspan="2" class="px-4 py-3 text-right space-x-4 whitespace-nowrap">
-            <span class="text-[#10B981]">Income: {{ totals.income|inr }}</span>
+          <td colspan="4" class="px-4 py-3.5">Filtered Totals</td>
+          <td colspan="2" class="px-4 py-3.5 text-right space-x-4 whitespace-nowrap">
+            <span class="text-[#059669]">Income: {{ totals.income|inr }}</span>
             <span class="text-slate-900">Expense: {{ totals.expense|inr }}</span>
           </td>
         </tr>
@@ -65,7 +65,7 @@
   </div>
 
   {% if page_obj.paginator.num_pages > 1 %}
-  <div class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+  <div class="px-4 py-3 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     <div class="flex gap-2">
       {% if page_obj.has_previous %}
@@ -74,7 +74,7 @@
         hx-get="{% url 'transaction_list' %}?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}"
         hx-target="#transactions-table-container"
         hx-push-url="true"
-        class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50"
+        class="fp-btn-secondary px-3 py-1.5 rounded-lg border border-slate-300 bg-white"
       >Previous</a>
       {% endif %}
       {% if page_obj.has_next %}
@@ -83,7 +83,7 @@
         hx-get="{% url 'transaction_list' %}?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}"
         hx-target="#transactions-table-container"
         hx-push-url="true"
-        class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50"
+        class="fp-btn-secondary px-3 py-1.5 rounded-lg border border-slate-300 bg-white"
       >Next</a>
       {% endif %}
     </div>

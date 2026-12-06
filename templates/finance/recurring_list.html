@@ -3,56 +3,58 @@
 {% block title %}Recurring Items — FinPilot{% endblock %}
 {% block page_title %}Recurring Items{% endblock %}
 {% block header_actions %}
-<a href="{% url 'recurring_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+<a href="{% url 'recurring_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-sm font-medium">
   <i data-lucide="plus" class="w-4 h-4"></i>
   <span>Add Recurring</span>
 </a>
 {% endblock %}
 {% block content %}
+<p class="text-xs text-slate-500 mb-4">Track fixed salaries, bills, and subscriptions normalised to monthly equivalents. Active items never auto-post to your ledger.</p>
+
 <div class="grid sm:grid-cols-2 gap-4 mb-5">
-  {% include "components/summary_card.html" with label="Active Monthly Income" value=summary.active_income_monthly|inr icon="trending-up" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
-  {% include "components/summary_card.html" with label="Active Monthly Expenses" value=summary.active_expense_monthly|inr icon="repeat" icon_bg="bg-slate-100 text-[#0B1F3A]" %}
+  {% include "components/summary_card.html" with label="Active Monthly Income" value=summary.active_income_monthly|inr icon="trending-up" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#059669]" subtext="Normalised monthly total" %}
+  {% include "components/summary_card.html" with label="Active Monthly Expenses" value=summary.active_expense_monthly|inr icon="repeat" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Normalised monthly bills" %}
 </div>
 
 {% if summary.rows %}
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="fp-card overflow-hidden">
   <div class="overflow-x-auto">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+      <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500">
         <tr>
-          <th class="px-4 py-3 font-semibold">Name</th>
-          <th class="px-4 py-3 font-semibold">Category</th>
-          <th class="px-4 py-3 font-semibold">Frequency</th>
-          <th class="px-4 py-3 font-semibold text-right">Amount</th>
-          <th class="px-4 py-3 font-semibold text-right">Monthly Eq.</th>
-          <th class="px-4 py-3 font-semibold">Status</th>
-          <th class="px-4 py-3 font-semibold text-right">Actions</th>
+          <th class="px-4 py-3.5 font-semibold">Name</th>
+          <th class="px-4 py-3.5 font-semibold">Category</th>
+          <th class="px-4 py-3.5 font-semibold">Frequency</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Amount</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Monthly Eq.</th>
+          <th class="px-4 py-3.5 font-semibold">Status</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
         {% for row in summary.rows %}
-        <tr class="hover:bg-slate-50/70 {% if not row.item.is_active %}opacity-60{% endif %}">
+        <tr class="fp-table-row {% if not row.item.is_active %}opacity-60{% endif %}">
           <td class="px-4 py-3 font-medium text-slate-900">{{ row.item.name }}</td>
           <td class="px-4 py-3 text-slate-600">{{ row.item.category.name }}</td>
           <td class="px-4 py-3 text-slate-600">{{ row.item.get_frequency_display }}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums {% if row.item.kind == 'income' %}text-[#10B981]{% else %}text-slate-900{% endif %} font-medium">{{ row.item.amount|inr }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums {% if row.item.kind == 'income' %}text-[#059669]{% else %}text-slate-900{% endif %} font-medium">{{ row.item.amount|inr }}</td>
           <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-slate-700">{{ row.monthly_equivalent|inr }}</td>
           <td class="px-4 py-3">
             <form method="post" action="{% url 'recurring_toggle' row.item.pk %}">
               {% csrf_token %}
-              <button type="submit" class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if row.item.is_active %}bg-emerald-50 text-emerald-700 hover:bg-emerald-100{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %} transition-colors">
+              <button type="submit" class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if row.item.is_active %}bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60 hover:bg-emerald-100{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %} transition-colors">
                 {% if row.item.is_active %}Active{% else %}Paused{% endif %}
               </button>
             </form>
           </td>
-          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-3 fp-row-actions">
             <a href="{% url 'recurring_edit' row.item.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
             <button
               type="button"
               data-confirm-delete
               data-delete-url="{% url 'recurring_delete' row.item.pk %}"
               data-delete-message="Delete recurring item '{{ row.item.name }}'?"
-              class="text-red-600 hover:text-red-700 font-medium"
+              class="text-rose-600 hover:text-rose-700 font-medium"
             >Delete</button>
           </td>
         </tr>

@@ -3,15 +3,16 @@
 {% block page_title %}Settings{% endblock %}
 {% block content %}
 <div class="grid lg:grid-cols-3 gap-6">
-  <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-    <h2 class="text-base font-semibold text-slate-900 mb-4">Profile &amp; Ledger Baseline</h2>
+  <div class="lg:col-span-2 fp-card p-6">
+    <h2 class="text-base font-semibold text-slate-900">Profile &amp; Ledger Baseline</h2>
+    <p class="text-xs text-slate-500 mt-0.5 mb-5">Update your contact info, opening cash balance, and Emergency Fund target months.</p>
     <form method="post" class="space-y-4">
       {% csrf_token %}
       {% for field in form %}
         {% include "components/form_field.html" with field=field %}
       {% endfor %}
       <div class="pt-2">
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0B1F3A] text-white text-sm font-medium hover:bg-[#132D52] transition-colors">
+        <button type="submit" class="fp-btn-dark px-5 py-2.5 rounded-xl text-white text-sm font-medium">
           Save Changes
         </button>
       </div>
@@ -19,19 +20,19 @@
   </div>
 
   <div class="space-y-4">
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+    <div class="fp-card fp-card-interactive p-6">
       <h2 class="text-base font-semibold text-slate-900">Categories</h2>
-      <p class="mt-1 text-sm text-slate-600 mb-4">Manage your income and expense categories.</p>
-      <a href="{% url 'category_list' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+      <p class="mt-1 text-sm text-slate-600 mb-4">Manage your income, expense, and essential categories.</p>
+      <a href="{% url 'category_list' %}" class="fp-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700">
         <i data-lucide="tags" class="w-4 h-4"></i>
         <span>Manage Categories</span>
       </a>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+    <div class="fp-card fp-card-interactive p-6">
       <h2 class="text-base font-semibold text-slate-900">Security</h2>
-      <p class="mt-1 text-sm text-slate-600 mb-4">Update your account password.</p>
-      <a href="{% url 'password_change' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+      <p class="mt-1 text-sm text-slate-600 mb-4">Update your account password anytime.</p>
+      <a href="{% url 'password_change' %}" class="fp-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700">
         <i data-lucide="key-round" class="w-4 h-4"></i>
         <span>Change Password</span>
       </a>

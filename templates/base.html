@@ -7,7 +7,7 @@
   <title>{% block title %}FinPilot{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -15,19 +15,20 @@
         extend: {
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
-            navy: { 900: '#0B1F3A', 800: '#132D52', 700: '#1B3D6E' },
+            navy: { 950: '#071222', 900: '#0B1F3A', 800: '#132D52', 700: '#1B3D6E' },
             emerald: { 500: '#10B981', 600: '#059669' }
           }
         }
       }
     }
   </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
   {% block head_extra %}{% endblock %}
 </head>
-<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased min-h-screen">
+<body class="text-slate-800 font-sans antialiased min-h-screen selection:bg-emerald-500/20 selection:text-[#0B1F3A]">
   {% block body %}{% endblock %}
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block scripts %}{% endblock %}

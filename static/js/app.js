@@ -1,3 +1,13 @@
+const inrFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 2,
+});
+
+function formatInrTooltip(value) {
+  return inrFormatter.format(Number(value || 0));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   if (window.lucide) {
     window.lucide.createIcons();
@@ -45,6 +55,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click", (event) => {
+    const dismissAlert = event.target.closest("[data-dismiss-alert]");
+    if (dismissAlert) {
+      const alertBox = dismissAlert.closest("[data-alert-box]");
+      if (alertBox) alertBox.remove();
+      return;
+    }
+
     const togglePwd = event.target.closest("[data-toggle-password]");
     if (togglePwd) {
       const wrapper = togglePwd.parentElement;
@@ -95,6 +112,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (window.Chart) {
+    window.Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    window.Chart.defaults.color = "#64748B";
+
     const expenseEl = document.getElementById("expense-doughnut");
     const expenseDataEl = document.getElementById("expense-chart-data");
     if (expenseEl && expenseDataEl) {
@@ -110,14 +130,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 backgroundColor: [
                   "#0B1F3A",
                   "#10B981",
-                  "#3B82F6",
+                  "#2563EB",
                   "#F59E0B",
                   "#8B5CF6",
                   "#EC4899",
                   "#14B8A6",
                   "#64748B",
                 ],
-                borderWidth: 2,
+                hoverOffset: 8,
+                borderWidth: 3,
                 borderColor: "#FFFFFF",
               },
             ],
@@ -125,9 +146,20 @@ document.addEventListener("DOMContentLoaded", () => {
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: "66%",
+            cutout: "68%",
             plugins: {
-              legend: { position: "bottom", labels: { boxWidth: 12, padding: 14, usePointStyle: true } },
+              legend: {
+                position: "bottom",
+                labels: { boxWidth: 10, padding: 14, usePointStyle: true },
+              },
+              tooltip: {
+                backgroundColor: "#0B1F3A",
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${formatInrTooltip(ctx.parsed)}`,
+                },
+              },
             },
           },
         });
@@ -147,13 +179,17 @@ document.addEventListener("DOMContentLoaded", () => {
               label: "Income",
               data: data.income,
               backgroundColor: "#10B981",
+              hoverBackgroundColor: "#059669",
               borderRadius: 6,
+              borderSkipped: false,
             },
             {
               label: "Expense",
               data: data.expense,
               backgroundColor: "#0B1F3A",
+              hoverBackgroundColor: "#132D52",
               borderRadius: 6,
+              borderSkipped: false,
             },
           ],
         },
@@ -161,10 +197,26 @@ document.addEventListener("DOMContentLoaded", () => {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: { beginAtZero: true },
+            x: { grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              grid: { color: "rgba(15, 23, 42, 0.06)" },
+              ticks: { callback: (val) => formatInrTooltip(val) },
+            },
           },
           plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } },
+            legend: {
+              position: "bottom",
+              labels: { boxWidth: 10, padding: 14, usePointStyle: true },
+            },
+            tooltip: {
+              backgroundColor: "#0B1F3A",
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${formatInrTooltip(ctx.parsed.y)}`,
+              },
+            },
           },
         },
       });
@@ -206,22 +258,29 @@ function renderInvestmentProjectionChart() {
           label: "Conservative",
           data: data.conservative,
           borderColor: "#64748B",
-          backgroundColor: "rgba(100, 116, 139, 0.1)",
-          tension: 0.25,
+          backgroundColor: "rgba(100, 116, 139, 0.08)",
+          borderWidth: 2,
+          pointRadius: 2.5,
+          tension: 0.3,
         },
         {
           label: "Moderate",
           data: data.moderate,
           borderColor: "#0B1F3A",
-          backgroundColor: "rgba(11, 31, 58, 0.1)",
-          tension: 0.25,
+          backgroundColor: "rgba(11, 31, 58, 0.08)",
+          borderWidth: 2.5,
+          pointRadius: 3,
+          tension: 0.3,
         },
         {
           label: "Optimistic",
           data: data.optimistic,
           borderColor: "#10B981",
-          backgroundColor: "rgba(16, 185, 129, 0.15)",
-          tension: 0.25,
+          backgroundColor: "rgba(16, 185, 129, 0.14)",
+          borderWidth: 2.5,
+          fill: true,
+          pointRadius: 3,
+          tension: 0.3,
         },
       ],
     },
@@ -229,10 +288,26 @@ function renderInvestmentProjectionChart() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: "bottom", labels: { boxWidth: 12, padding: 12, usePointStyle: true } },
+        legend: {
+          position: "bottom",
+          labels: { boxWidth: 10, padding: 12, usePointStyle: true },
+        },
+        tooltip: {
+          backgroundColor: "#0B1F3A",
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${ctx.dataset.label}: ${formatInrTooltip(ctx.parsed.y)}`,
+          },
+        },
       },
       scales: {
-        y: { beginAtZero: true },
+        x: { grid: { display: false } },
+        y: {
+          beginAtZero: true,
+          grid: { color: "rgba(15, 23, 42, 0.06)" },
+          ticks: { callback: (val) => formatInrTooltip(val) },
+        },
       },
     },
   });

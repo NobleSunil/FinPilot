@@ -3,13 +3,13 @@
 {% block title %}{{ goal.name }} — FinPilot{% endblock %}
 {% block page_title %}{{ goal.name }}{% endblock %}
 {% block header_actions %}
-<a href="{% url 'goal_edit' goal.pk %}" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors">Edit</a>
+<a href="{% url 'goal_edit' goal.pk %}" class="fp-btn-secondary px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium">Edit</a>
 <button
   type="button"
   data-confirm-delete
   data-delete-url="{% url 'goal_delete' goal.pk %}"
   data-delete-message="Delete goal '{{ goal.name }}'?"
-  class="px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-medium hover:bg-red-100 transition-colors"
+  class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-medium hover:bg-rose-100 transition-colors"
 >Delete</button>
 {% endblock %}
 {% block content %}
@@ -21,7 +21,7 @@
 </div>
 
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  {% include "components/summary_card.html" with label="Total Saved" value=status.saved|inr icon="piggy-bank" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
+  {% include "components/summary_card.html" with label="Total Saved" value=status.saved|inr icon="piggy-bank" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#059669]" %}
   {% include "components/summary_card.html" with label="Target Amount" value=goal.target_amount|inr icon="target" icon_bg="bg-slate-100 text-[#0B1F3A]" %}
   {% with pct_str=status.percent|stringformat:"s"|add:"%" %}
     {% include "components/summary_card.html" with label="Progress" value=pct_str icon="gauge" icon_bg="bg-slate-100 text-slate-700" %}
@@ -34,7 +34,7 @@
 </div>
 
 <div class="grid lg:grid-cols-2 gap-6">
-  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+  <div class="fp-card p-6">
     <h2 class="text-base font-semibold text-slate-900 mb-1">Add Contribution</h2>
     <p class="text-xs text-slate-500 mb-4">Creates a ledger transfer from cash into this goal (total net worth stays unchanged).</p>
     <form method="post" action="{% url 'goal_contribute' goal.pk %}" class="space-y-4">
@@ -42,20 +42,20 @@
       {% for field in contribution_form %}
         {% include "components/form_field.html" with field=field %}
       {% endfor %}
-      <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+      <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-medium">
         Record Contribution
       </button>
     </form>
   </div>
 
-  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-    <div class="px-6 py-4 border-b border-slate-200">
+  <div class="fp-card overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200/80">
       <h2 class="text-base font-semibold text-slate-900">Contribution History</h2>
     </div>
     {% if contributions %}
     <div class="overflow-x-auto">
       <table class="w-full text-sm text-left">
-        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+        <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500">
           <tr>
             <th class="px-4 py-3">Date</th>
             <th class="px-4 py-3">Notes</th>
@@ -64,10 +64,10 @@
         </thead>
         <tbody class="divide-y divide-slate-100 tabular-nums">
           {% for tx in contributions %}
-          <tr>
+          <tr class="fp-table-row">
             <td class="px-4 py-2.5 text-slate-600">{{ tx.date|date:"d M Y" }}</td>
             <td class="px-4 py-2.5 text-slate-700">{{ tx.description|default:"—" }}</td>
-            <td class="px-4 py-2.5 text-right font-semibold text-[#10B981]">{{ tx.amount|inr }}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#059669]">{{ tx.amount|inr }}</td>
           </tr>
           {% endfor %}
         </tbody>

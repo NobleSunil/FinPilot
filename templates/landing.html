@@ -1,21 +1,21 @@
 {% extends "base.html" %}
 {% block title %}FinPilot — Personal Finance Clarity{% endblock %}
 {% block body %}
-<div class="min-h-screen flex flex-col bg-gradient-to-b from-white via-[#F8FAFC] to-slate-100/70">
-  <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+<div class="min-h-screen flex flex-col fp-hero-mesh">
+  <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-slate-200/75">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <a href="{% url 'landing' %}" class="flex items-center gap-2.5 font-semibold text-[#0B1F3A] text-lg tracking-tight">
-        <span class="w-8 h-8 rounded-lg bg-[#10B981] flex items-center justify-center text-white shadow-sm">
+      <a href="{% url 'landing' %}" class="flex items-center gap-2.5 font-semibold text-[#0B1F3A] text-lg tracking-tight group">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
           <i data-lucide="compass" class="w-4 h-4"></i>
         </span>
         <span>FinPilot</span>
       </a>
       <div class="flex items-center gap-3">
         {% if request.user.is_authenticated %}
-          <a href="{% url 'dashboard' %}" class="px-4 py-2 rounded-xl bg-[#0B1F3A] text-white text-sm font-medium hover:bg-[#132D52] shadow-sm transition-all">Go to Dashboard</a>
+          <a href="{% url 'dashboard' %}" class="fp-btn-dark px-4 py-2 rounded-xl text-white text-sm font-medium">Go to Dashboard</a>
         {% else %}
           <a href="{% url 'login' %}" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors">Sign In</a>
-          <a href="{% url 'register' %}" class="px-4 py-2 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] shadow-sm transition-all">Get Started</a>
+          <a href="{% url 'register' %}" class="fp-btn-primary px-4 py-2 rounded-xl text-white text-sm font-medium">Get Started</a>
         {% endif %}
       </div>
     </div>
@@ -23,89 +23,96 @@
 
   <main class="flex-1">
     <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-12 lg:pt-20 lg:pb-16 grid lg:grid-cols-2 gap-12 items-center">
-      <div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 mb-5">
+      <div class="fp-fade-in">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 mb-5 shadow-xs">
           <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
-          Personal Finance Ledger &amp; Budgeting
+          Personal Finance Ledger · Debt · Goals · Investments
         </span>
-        <h1 class="text-4xl sm:text-5xl font-bold text-[#0B1F3A] tracking-tight leading-[1.12]">
-          Know where every <span class="text-[#10B981]">rupee</span> goes, effortlessly.
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-[#0B1F3A] tracking-tight leading-[1.1]">
+          Clarity for every <span class="text-[#10B981]">rupee</span> you earn, save, and invest.
         </h1>
         <p class="mt-5 text-lg text-slate-600 leading-relaxed">
-          Track income and expenses on a clean ledger, monitor monthly category budgets, and see your real cash balance and savings rate at a glance.
+          Track cashflow on a verified ledger, crush loans faster with Snowball vs. Avalanche simulations, size your Emergency Fund, and watch your real Net Worth grow.
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
           {% if request.user.is_authenticated %}
-            <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#10B981] text-white font-medium hover:bg-[#059669] shadow-sm transition-all">
+            <a href="{% url 'dashboard' %}" class="fp-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-medium">
               <span>Open Dashboard</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
           {% else %}
-            <a href="{% url 'register' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#10B981] text-white font-medium hover:bg-[#059669] shadow-sm transition-all">
+            <a href="{% url 'register' %}" class="fp-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-medium">
               <span>Create Free Account</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
-            <a href="{% url 'login' %}" class="px-6 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition-colors">Sign In</a>
+            <a href="{% url 'login' %}" class="fp-btn-secondary px-6 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 font-medium">Sign In</a>
           {% endif %}
         </div>
       </div>
 
-      <div class="bg-[#0B1F3A] text-white rounded-3xl p-7 sm:p-8 shadow-2xl shadow-[#0B1F3A]/20 border border-white/10 space-y-6">
-        <div class="flex items-center justify-between border-b border-white/10 pb-4">
+      <div class="fp-hero-card text-white rounded-3xl p-7 sm:p-8 space-y-6 fp-card-interactive">
+        <div class="relative z-10 flex items-center justify-between border-b border-white/10 pb-4">
           <div>
-            <p class="text-xs uppercase tracking-wider text-slate-400">Live Ledger Preview</p>
-            <p class="text-sm font-semibold text-white mt-0.5">Monthly Snapshot</p>
+            <p class="text-[11px] uppercase tracking-widest text-emerald-300 font-semibold">Live Wealth Snapshot</p>
+            <p class="text-sm font-semibold text-white mt-0.5">Net Worth &amp; Cashflow</p>
           </div>
-          <span class="text-xs px-2.5 py-1 rounded-full bg-[#10B981]/20 text-[#10B981] font-medium">INR Ledger</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/20 font-medium">INR Ledger</span>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 tabular-nums">
-          <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-            <p class="text-xs text-slate-400">Cash Balance</p>
-            <p class="mt-1.5 text-2xl font-bold tracking-tight">₹1,45,000.00</p>
+        <div class="relative z-10 grid grid-cols-2 gap-4 tabular-nums">
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-4 hover:bg-white/10 transition-colors">
+            <p class="text-xs text-slate-300">Net Worth</p>
+            <p class="mt-1.5 text-2xl font-bold tracking-tight">₹4,85,000.00</p>
           </div>
-          <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-            <p class="text-xs text-slate-400">Savings Rate</p>
-            <p class="mt-1.5 text-2xl font-bold tracking-tight text-[#10B981]">40.00%</p>
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-4 hover:bg-white/10 transition-colors">
+            <p class="text-xs text-slate-300">Savings Rate</p>
+            <p class="mt-1.5 text-2xl font-bold tracking-tight text-[#34D399]">42.50%</p>
           </div>
         </div>
 
-        <div class="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3">
+        <div class="relative z-10 bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-300 font-medium">Food &amp; Groceries Budget</span>
-            <span class="text-[#10B981] font-semibold tabular-nums">72% used</span>
+            <span class="text-slate-200 font-medium">Emergency Fund Target (6 mo)</span>
+            <span class="text-[#34D399] font-semibold tabular-nums">78% funded</span>
           </div>
-          <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full w-[72%] bg-[#10B981] rounded-full"></div>
+          <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden">
+            <div class="fp-progress-fill h-full w-[78%] bg-gradient-to-r from-[#10B981] to-[#34D399] rounded-full"></div>
           </div>
         </div>
 
-        <p class="text-xs text-slate-400">Built on deterministic Decimal math, strict user isolation, and clean category budgets.</p>
+        <p class="relative z-10 text-xs text-slate-300">Deterministic Decimal math, strict per-user isolation, and transparent ledger transfers.</p>
       </div>
     </section>
 
     <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
-      <div class="grid sm:grid-cols-3 gap-5">
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="fp-card fp-card-interactive p-6">
           <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#10B981] flex items-center justify-center mb-4">
             <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
           </div>
-          <h2 class="text-base font-semibold text-slate-900">Instant Ledger Filters</h2>
-          <p class="mt-1.5 text-sm text-slate-600">Search and filter transactions by kind, category, or date range with zero full-page reloads.</p>
+          <h2 class="text-base font-semibold text-slate-900">Instant Ledger</h2>
+          <p class="mt-1.5 text-sm text-slate-600">Search and filter income, expenses, and transfers cleanly without full-page reloads.</p>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <div class="fp-card fp-card-interactive p-6">
           <div class="w-10 h-10 rounded-xl bg-slate-100 text-[#0B1F3A] flex items-center justify-center mb-4">
-            <i data-lucide="wallet" class="w-5 h-5"></i>
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
           </div>
-          <h2 class="text-base font-semibold text-slate-900">Smart Monthly Budgets</h2>
-          <p class="mt-1.5 text-sm text-slate-600">Track category utilisation with clear green, amber, and red thresholds each month.</p>
+          <h2 class="text-base font-semibold text-slate-900">Debt Payoff Lab</h2>
+          <p class="mt-1.5 text-sm text-slate-600">Simulate extra payments and compare Snowball vs. Avalanche strategies side by side.</p>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <div class="fp-card fp-card-interactive p-6">
           <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#10B981] flex items-center justify-center mb-4">
-            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            <i data-lucide="target" class="w-5 h-5"></i>
           </div>
-          <h2 class="text-base font-semibold text-slate-900">Clear Cashflow Trends</h2>
-          <p class="mt-1.5 text-sm text-slate-600">See your 6-month income vs. expense trajectory and essential spending at a glance.</p>
+          <h2 class="text-base font-semibold text-slate-900">Goals &amp; Safety Net</h2>
+          <p class="mt-1.5 text-sm text-slate-600">Size your Emergency Fund by essential spending and check goal timelines interactively.</p>
+        </div>
+        <div class="fp-card fp-card-interactive p-6">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-[#0B1F3A] flex items-center justify-center mb-4">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+          <h2 class="text-base font-semibold text-slate-900">Investment Clarity</h2>
+          <p class="mt-1.5 text-sm text-slate-600">Track holdings and project 3-scenario SIP compounding curves at a glance.</p>
         </div>
       </div>
     </section>
