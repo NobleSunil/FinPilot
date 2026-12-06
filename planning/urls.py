@@ -1,6 +1,8 @@
 from django.urls import path
 
 from planning.views import (
+    allocation_save_view,
+    allocation_view,
     debt_compare_view,
     debt_list_view,
     goal_contribute_view,
@@ -56,4 +58,6 @@ urlpatterns = [
         investment_contribute_view,
         name="investment_contribute",
     ),
+    path("allocation/", allocation_view, name="allocation"),
+    path("allocation/save/", allocation_save_view, name="allocation_save"),
 ]

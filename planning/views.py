@@ -19,6 +19,8 @@ from finance.services import (
     investment_status,
     loan_status,
 )
+from planning.calculators.allocation import allocate
+from planning.calculators.basic import budget_utilisation
 from planning.calculators.goals import (
     emergency_coverage_months,
     emergency_target,
@@ -30,7 +32,8 @@ from planning.calculators.loans import emi as calculate_emi
 from planning.calculators.loans import prepayment_effect, simulate_strategy
 from planning.forms import GoalForm, InvestmentForm, LoanForm, TransferContributionForm
 from planning.investment_info import EXPECTED_RETURNS, INVESTMENT_GUIDE
-from planning.services import goal_feasibility
+from planning.models import AllocationPlan
+from planning.services import actual_vs_plan, allocation_inputs, goal_feasibility
 
 
 def _add_months(start: date, months: int) -> date:
@@ -705,3 +708,119 @@ def investment_project_view(request):
     rate = max(Decimal("0.00"), min(Decimal("100.00"), raw_rate))
     ctx = _build_projection_context(monthly, years, rate)
     return render(request, "planning/partials/investment_projection.html", {"projection": ctx})
+
+
+@onboarding_required
+def allocation_view(request):
+    today = timezone.localdate()
+    month_first = today.replace(day=1)
+    alloc_in = allocation_inputs(request.user, today=today)
+    has_income = alloc_in.income > Decimal("0.00")
+
+    result = allocate(alloc_in) if has_income else None
+    line_rows = []
+    committed = Decimal("0.00")
+    wants_amt = Decimal("0.00")
+    available_after_wants = Decimal("0.00")
+    chart_data = {"labels": [], "values": []}
+
+    if result is not None:
+        by_key = {ln.key: ln.amount for ln in result.lines}
+        committed = by_key.get("essentials", Decimal("0.00")) + by_key.get(
+            "mandatory_emis", Decimal("0.00")
+        )
+        wants_amt = by_key.get("wants", Decimal("0.00"))
+        available_after_wants = max(
+            Decimal("0.00"), alloc_in.income - committed - wants_amt
+        )
+
+        for ln in result.lines:
+            pct = budget_utilisation(ln.amount, alloc_in.income)
+            line_rows.append(
+                {
+                    "key": ln.key,
+                    "label": ln.label,
+                    "amount": ln.amount,
+                    "pct": pct,
+                    "reason": ln.reason,
+                }
+            )
+            if ln.amount > Decimal("0.00"):
+                chart_data["labels"].append(ln.label)
+                chart_data["values"].append(float(ln.amount))
+
+        if result.unallocated > Decimal("0.00"):
+            chart_data["labels"].append("Unallocated (Cash Buffer)")
+            chart_data["values"].append(float(result.unallocated))
+
+    avp = actual_vs_plan(request.user, month_first) if has_income else None
+    saved_plans = AllocationPlan.objects.filter(user=request.user)[:6]
+
+    return render(
+        request,
+        "planning/allocation.html",
+        {
+            "month_label": month_first.strftime("%B %Y"),
+            "has_income": has_income,
+            "income": alloc_in.income,
+            "committed": committed,
+            "wants_amt": wants_amt,
+            "available_after_wants": available_after_wants,
+            "result": result,
+            "line_rows": line_rows,
+            "unallocated_pct": (
+                budget_utilisation(result.unallocated, alloc_in.income)
+                if result is not None
+                else Decimal("0.00")
+            ),
+            "chart_data": chart_data,
+            "avp": avp,
+            "saved_plans": saved_plans,
+        },
+    )
+
+
+@onboarding_required
+@require_POST
+def allocation_save_view(request):
+    today = timezone.localdate()
+    month_first = today.replace(day=1)
+    alloc_in = allocation_inputs(request.user, today=today)
+    if alloc_in.income <= Decimal("0.00"):
+        messages.error(
+            request,
+            "Add active recurring income or income transactions before saving a plan.",
+        )
+        return redirect("allocation")
+
+    result = allocate(alloc_in)
+    serialized_lines = [
+        {
+            "key": ln.key,
+            "label": ln.label,
+            "amount": str(ln.amount),
+            "reason": ln.reason,
+        }
+        for ln in result.lines
+    ]
+    if result.unallocated > Decimal("0.00"):
+        serialized_lines.append(
+            {
+                "key": "unallocated",
+                "label": "Unallocated (Cash Buffer)",
+                "amount": str(result.unallocated),
+                "reason": "Remaining unallocated cash buffer.",
+            }
+        )
+
+    AllocationPlan.objects.update_or_create(
+        user=request.user,
+        month=month_first,
+        defaults={
+            "income": alloc_in.income,
+            "is_deficit": result.is_deficit,
+            "lines": serialized_lines,
+        },
+    )
+    messages.success(request, f"Saved allocation plan for {month_first:%B %Y}.")
+    return redirect("allocation")

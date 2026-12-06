@@ -230,6 +230,60 @@ document.addEventListener("DOMContentLoaded", () => {
         },
       });
     }
+
+    const allocEl = document.getElementById("allocation-doughnut");
+    const allocDataEl = document.getElementById("allocation-chart-data");
+    if (allocEl && allocDataEl) {
+      const data = JSON.parse(allocDataEl.textContent);
+      if (data.labels && data.labels.length > 0) {
+        new window.Chart(allocEl, {
+          type: "doughnut",
+          data: {
+            labels: data.labels,
+            datasets: [
+              {
+                data: data.values,
+                backgroundColor: [
+                  "#800020",
+                  "#C5A572",
+                  "#5C0017",
+                  "#A68552",
+                  "#B43E5C",
+                  "#D9BF93",
+                  "#4A3538",
+                  "#8C6D46",
+                  "#6E5D61",
+                ],
+                hoverOffset: 8,
+                borderWidth: 3,
+                borderColor: "#FFFDF9",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "66%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { boxWidth: 10, padding: 12, usePointStyle: true },
+              },
+              tooltip: {
+                backgroundColor: "#5C0017",
+                borderColor: "#C5A572",
+                borderWidth: 1,
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${formatInrTooltip(ctx.parsed)}`,
+                },
+              },
+            },
+          },
+        });
+      }
+    }
   }
 
   const projCategory = document.getElementById("proj-category");

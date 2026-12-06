@@ -1,0 +1,164 @@
+{% extends "app_base.html" %}
+{% load currency_tags %}
+{% block title %}Salary Allocation — FinPilot{% endblock %}
+{% block page_title %}Salary Allocation · {{ month_label }}{% endblock %}
+{% block header_actions %}
+<a href="{% url 'settings' %}" class="fp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium">
+  <i data-lucide="sliders" class="w-4 h-4 text-[#C5A572]"></i>
+  <span>Edit Assumptions</span>
+</a>
+{% if has_income %}
+<form method="post" action="{% url 'allocation_save' %}">
+  {% csrf_token %}
+  <button type="submit" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
+    <i data-lucide="bookmark-check" class="w-4 h-4 text-[#C5A572]"></i>
+    <span>Save This Month's Plan</span>
+  </button>
+</form>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if has_income %}
+  <p class="text-xs text-[#6E5D61] mb-4">
+    Live monthly waterfall recalculated on every visit. Illustrative, based on editable assumptions. Not financial advice.
+  </p>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    {% include "components/summary_card.html" with label="Monthly Income" value=income|inr icon="arrow-down-left" icon_bg="bg-[#FAF7F0] text-[#800020]" value_class="text-[#15803D]" subtext="Active recurring or 3m average" %}
+    {% include "components/summary_card.html" with label="Committed (Needs + EMIs)" value=committed|inr icon="shield" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Essentials + mandatory EMIs" %}
+    {% include "components/summary_card.html" with label="Wants Reserve" value=wants_amt|inr icon="coffee" icon_bg="bg-[#FAF7F0] text-[#C5A572]" %}
+    {% include "components/summary_card.html" with label="Available for Wealth" value=available_after_wants|inr icon="sparkles" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Emergency, extra debt, goals, investments" %}
+  </div>
+
+  {% if result.is_deficit %}
+  <div class="fp-hero-card text-[#FAF7F0] rounded-2xl p-6 mb-6">
+    <div class="relative z-10 flex items-start gap-3.5">
+      <div class="w-10 h-10 rounded-xl bg-white/15 border border-[#C5A572]/50 flex items-center justify-center shrink-0">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-[#E2C99C]"></i>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold">Monthly Deficit Detected · Shortfall {{ result.shortfall|inr }}</h2>
+        <p class="mt-1 text-sm text-[#FAF7F0]/85">{{ result.warnings.0 }}</p>
+        <p class="mt-2 text-xs text-[#E2C99C]">Goal and investment recommendations are paused until essential expenses and mandatory EMIs fit within income.</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {{ chart_data|json_script:"allocation-chart-data" }}
+
+  <div class="grid lg:grid-cols-3 gap-6 mb-6">
+    <div class="lg:col-span-2 fp-card overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#C5A572]/35 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-[#23191B]">Allocation Waterfall</h2>
+        <span class="text-xs text-[#6E5D61]">Sum = {{ income|inr }}</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+            <tr>
+              <th class="px-4 py-3">Bucket</th>
+              <th class="px-4 py-3 text-right">Amount</th>
+              <th class="px-4 py-3 text-right">% Income</th>
+              <th class="px-4 py-3">Why</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#C5A572]/20">
+            {% for row in line_rows %}
+            <tr class="fp-table-row">
+              <td class="px-4 py-3 font-medium text-[#23191B] whitespace-nowrap">{{ row.label }}</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-[#800020] whitespace-nowrap">{{ row.amount|inr }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-[#6E5D61] whitespace-nowrap">{{ row.pct }}%</td>
+              <td class="px-4 py-3 text-xs text-[#6E5D61]">{{ row.reason }}</td>
+            </tr>
+            {% endfor %}
+            {% if result.unallocated > 0 %}
+            <tr class="fp-table-row bg-[#FAF7F0]/60">
+              <td class="px-4 py-3 font-medium text-[#23191B]">Unallocated (Cash Buffer)</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-[#A68552]">{{ result.unallocated|inr }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-[#6E5D61]">{{ unallocated_pct }}%</td>
+              <td class="px-4 py-3 text-xs text-[#6E5D61]">Leftover cash buffer after priority steps or blocked investing.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="fp-card p-6">
+      <h2 class="text-base font-semibold text-[#23191B] mb-1">Allocation Split</h2>
+      <p class="text-xs text-[#6E5D61] mb-4">Visual share of your monthly income</p>
+      <div class="h-72">
+        <canvas id="allocation-doughnut"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <div class="fp-card overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#C5A572]/35 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-[#23191B]">Plan vs Actual This Month</h2>
+        <span class="text-xs text-[#6E5D61]">Source: {{ avp.source|title }} plan</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+            <tr>
+              <th class="px-4 py-3">Bucket</th>
+              <th class="px-4 py-3 text-right">Planned</th>
+              <th class="px-4 py-3 text-right">Actual Transfers</th>
+              <th class="px-4 py-3 text-right">Difference</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+            {% for row in avp.rows %}
+            <tr class="fp-table-row">
+              <td class="px-4 py-3 font-medium text-[#23191B]">{{ row.label }}</td>
+              <td class="px-4 py-3 text-right text-[#6E5D61]">{{ row.planned|inr }}</td>
+              <td class="px-4 py-3 text-right font-semibold text-[#23191B]">{{ row.actual|inr }}</td>
+              <td class="px-4 py-3 text-right font-semibold {% if row.diff >= 0 %}text-[#15803D]{% else %}text-[#800020]{% endif %}">
+                {% if row.diff > 0 %}+{% endif %}{{ row.diff|inr }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="fp-card p-6">
+      <h2 class="text-base font-semibold text-[#23191B] mb-1">Last 6 Saved Plans</h2>
+      <p class="text-xs text-[#6E5D61] mb-4">Read-only monthly snapshots saved from your waterfall.</p>
+      {% if saved_plans %}
+      <div class="space-y-3">
+        {% for plan in saved_plans %}
+        <details class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0]/70 p-3.5">
+          <summary class="cursor-pointer flex items-center justify-between text-sm font-semibold text-[#23191B]">
+            <span>{{ plan.month|date:"F Y" }} · {{ plan.income|inr }}</span>
+            {% if plan.is_deficit %}
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-rose-50 text-[#800020] border border-rose-200">Deficit</span>
+            {% else %}
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-white text-[#800020] border border-[#C5A572]">Saved</span>
+            {% endif %}
+          </summary>
+          <ul class="mt-3 pt-2 border-t border-[#C5A572]/30 space-y-1.5 text-xs tabular-nums">
+            {% for ln in plan.lines %}
+            <li class="flex justify-between gap-2">
+              <span class="text-[#6E5D61]">{{ ln.label }}</span>
+              <span class="font-semibold text-[#23191B]">{{ ln.amount|inr }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-sm text-[#6E5D61] py-8 text-center">No plans saved yet. Click "Save This Month's Plan" above to snapshot this month.</p>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  {% url 'recurring_create' as create_rec_url %}
+  {% include "components/empty_state.html" with icon="pie-chart" title="No monthly income found yet" description="Add an active Salary recurring item or log income transactions to generate your monthly allocation waterfall." action_url=create_rec_url action_label="Add Recurring Income" %}
+{% endif %}
+{% endblock %}
