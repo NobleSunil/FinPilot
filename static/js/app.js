@@ -117,7 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (window.Chart) {
-    window.Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    window.Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
     window.Chart.defaults.color = "#6E5D61";
 
     const expenseEl = document.getElementById("expense-doughnut");

@@ -94,7 +94,7 @@ def loan_emi_preview_view(request):
     if principal > Decimal("0") and rate >= Decimal("0") and months > 0:
         calculated = calculate_emi(principal, rate, months)
         return HttpResponse(
-            f'<span class="text-xs text-emerald-700 font-medium">'
+            f'<span class="text-xs text-[#800020] font-semibold">'
             f"Suggested EMI: ₹{calculated:,.2f}/mo</span>"
         )
     return HttpResponse("")

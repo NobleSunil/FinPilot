@@ -19,7 +19,21 @@ html {
   scroll-behavior: smooth;
 }
 
+* {
+  accent-color: #800020;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #C5A572;
+  outline-offset: 2px;
+}
+
 body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   background-color: var(--fp-canvas);
   background-image:
     radial-gradient(circle at 12% 0%, rgba(197, 165, 114, 0.12) 0%, transparent 44%),
@@ -28,8 +42,8 @@ body {
   color: var(--fp-ink);
 }
 
-h1, h2, h3, .fp-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+h1, h2, h3, h4, .fp-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 /* Ivory Cards with Champagne Gold Decorative Borders */

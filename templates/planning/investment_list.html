@@ -96,7 +96,7 @@
   >
     <div>
       <label for="proj-category" class="block text-xs font-medium text-[#6E5D61] mb-1">Category Preset</label>
-      <select id="proj-category" name="category" class="w-full rounded-xl border border-[#C5A572]/60 px-3 py-2 text-sm bg-white">
+      <select id="proj-category" name="category" class="w-full rounded-xl border border-[#C5A572]/60 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
         {% for code, label in category_choices %}
         <option value="{{ code }}" {% if code == "INDEX" %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
@@ -104,15 +104,15 @@
     </div>
     <div>
       <label class="block text-xs font-medium text-[#6E5D61] mb-1">Monthly Amount (₹)</label>
-      <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm">
+      <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
     </div>
     <div>
       <label class="block text-xs font-medium text-[#6E5D61] mb-1">Years</label>
-      <input type="number" min="1" max="50" name="years" value="10" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm">
+      <input type="number" min="1" max="50" name="years" value="10" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
     </div>
     <div>
       <label for="proj-rate" class="block text-xs font-medium text-[#6E5D61] mb-1">Expected Return (% p.a.)</label>
-      <input id="proj-rate" type="number" step="0.1" min="0" max="100" name="expected_return_pct" value="{{ projection.rate_pct }}" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm">
+      <input id="proj-rate" type="number" step="0.1" min="0" max="100" name="expected_return_pct" value="{{ projection.rate_pct }}" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
     </div>
   </form>
 
