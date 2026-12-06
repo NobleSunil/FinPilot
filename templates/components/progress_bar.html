@@ -1,7 +1,7 @@
 <div class="w-full">
-  <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden ring-1 ring-inset ring-stone-200/80">
+  <div class="w-full h-2.5 bg-[#FAF7F0] rounded-full overflow-hidden ring-1 ring-inset ring-[#C5A572]/45">
     <div
-      class="fp-progress-fill h-full rounded-full {% if percent > 100 %}bg-gradient-to-r from-rose-500 to-red-600{% elif percent >= 80 %}bg-gradient-to-r from-amber-500 to-amber-600{% else %}bg-gradient-to-r from-[#15803D] to-[#16A34A]{% endif %}"
+      class="fp-progress-fill h-full rounded-full {% if percent > 100 %}bg-gradient-to-r from-rose-600 to-red-700{% elif percent >= 80 %}bg-gradient-to-r from-[#C5A572] to-amber-600{% else %}bg-gradient-to-r from-[#800020] to-[#C5A572]{% endif %}"
       style="width: {% if percent > 100 %}100{% elif percent < 0 %}0{% else %}{{ percent }}{% endif %}%"
     ></div>
   </div>

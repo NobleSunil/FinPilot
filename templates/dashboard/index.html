@@ -3,65 +3,65 @@
 {% block title %}Dashboard — FinPilot{% endblock %}
 {% block page_title %}Overview · {{ summary.month_label }}{% endblock %}
 {% block header_actions %}
-<a href="{% url 'transaction_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-medium">
-  <i data-lucide="plus" class="w-4 h-4"></i>
+<a href="{% url 'transaction_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
+  <i data-lucide="plus" class="w-4 h-4 text-[#C5A572]"></i>
   <span>Add Transaction</span>
 </a>
 {% endblock %}
 {% block content %}
 {% if summary.has_transactions or summary.cash_balance or summary.total_debt_outstanding or summary.total_goal_saved or summary.total_investment_value %}
-  <section class="fp-hero-card text-white rounded-2xl p-6 sm:p-7 mb-6">
+  <section class="fp-hero-card text-[#FAF7F0] rounded-2xl p-6 sm:p-7 mb-6">
     <div class="relative z-10 flex flex-wrap items-start justify-between gap-6">
       <div>
-        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-amber-300">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#E2C99C]">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#C5A572]"></i>
           <span>Total Net Worth</span>
         </span>
         <p class="fp-display mt-1.5 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">{{ summary.net_worth|inr }}</p>
-        <p class="mt-1.5 text-xs text-emerald-100/80">
+        <p class="mt-1.5 text-xs text-[#FAF7F0]/80">
           Your total assets (cash + goals + investments) minus remaining loan debt.
         </p>
       </div>
-      <div class="bg-white/10 border border-white/15 rounded-2xl px-5 py-3.5 tabular-nums backdrop-blur-sm">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85">Available Cash Balance</p>
-        <p class="fp-display mt-1 text-2xl font-bold text-white">{{ summary.cash_balance|inr }}</p>
-        <p class="text-[11px] text-emerald-100/75 mt-0.5">Opening + income − expense − transfers</p>
+      <div class="bg-white/10 border border-[#C5A572]/45 rounded-2xl px-5 py-3.5 tabular-nums backdrop-blur-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#E2C99C]">Available Cash Balance</p>
+        <p class="fp-display mt-1 text-2xl font-bold text-[#FAF7F0]">{{ summary.cash_balance|inr }}</p>
+        <p class="text-[11px] text-[#FAF7F0]/75 mt-0.5">Opening + income − expense − transfers</p>
       </div>
     </div>
 
-    <div class="relative z-10 mt-6 pt-5 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
-      <a href="{% url 'transaction_list' %}" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-xl p-3 transition-colors">
-        <p class="text-emerald-100/80">Cash</p>
-        <p class="mt-1 text-sm font-semibold text-white">{{ summary.cash_balance|inr }}</p>
+    <div class="relative z-10 mt-6 pt-5 border-t border-[#C5A572]/35 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+      <a href="{% url 'transaction_list' %}" class="bg-white/10 hover:bg-white/15 border border-[#C5A572]/30 rounded-xl p-3 transition-colors">
+        <p class="text-[#FAF7F0]/75">Cash</p>
+        <p class="mt-1 text-sm font-semibold text-[#FAF7F0]">{{ summary.cash_balance|inr }}</p>
       </a>
-      <a href="{% url 'goal_list' %}" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-xl p-3 transition-colors">
-        <p class="text-emerald-100/80">Goals Saved</p>
-        <p class="mt-1 text-sm font-semibold text-emerald-200">+{{ summary.total_goal_saved|inr }}</p>
+      <a href="{% url 'goal_list' %}" class="bg-white/10 hover:bg-white/15 border border-[#C5A572]/30 rounded-xl p-3 transition-colors">
+        <p class="text-[#FAF7F0]/75">Goals Saved</p>
+        <p class="mt-1 text-sm font-semibold text-[#E2C99C]">+{{ summary.total_goal_saved|inr }}</p>
       </a>
-      <a href="{% url 'investment_list' %}" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-xl p-3 transition-colors">
-        <p class="text-emerald-100/80">Investments</p>
-        <p class="mt-1 text-sm font-semibold text-amber-300">+{{ summary.total_investment_value|inr }}</p>
+      <a href="{% url 'investment_list' %}" class="bg-white/10 hover:bg-white/15 border border-[#C5A572]/30 rounded-xl p-3 transition-colors">
+        <p class="text-[#FAF7F0]/75">Investments</p>
+        <p class="mt-1 text-sm font-semibold text-[#E2C99C]">+{{ summary.total_investment_value|inr }}</p>
       </a>
-      <a href="{% url 'debt_list' %}" class="bg-white/10 hover:bg-white/15 border border-white/10 rounded-xl p-3 transition-colors">
-        <p class="text-emerald-100/80">Loan Debt</p>
+      <a href="{% url 'debt_list' %}" class="bg-white/10 hover:bg-white/15 border border-[#C5A572]/30 rounded-xl p-3 transition-colors">
+        <p class="text-[#FAF7F0]/75">Loan Debt</p>
         <p class="mt-1 text-sm font-semibold text-rose-200">-{{ summary.total_debt_outstanding|inr }}</p>
       </a>
     </div>
   </section>
 
   <div class="mb-2.5 flex items-center justify-between">
-    <h2 class="text-xs font-semibold uppercase tracking-wider text-stone-500">Monthly Cashflow · {{ summary.month_label }}</h2>
+    <h2 class="text-xs font-semibold uppercase tracking-wider text-[#6E5D61]">Monthly Cashflow · {{ summary.month_label }}</h2>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    {% include "components/summary_card.html" with label="Monthly Income" value=summary.income|inr icon="arrow-down-left" icon_bg="bg-[#DCFCE7] text-[#15803D]" value_class="text-[#15803D]" subtext="Money earned this month" %}
-    {% include "components/summary_card.html" with label="Monthly Expense" value=summary.expense|inr icon="arrow-up-right" icon_bg="bg-amber-50 text-[#D97706]" subtext="Essential: "|add:summary.essential_spending|inr %}
+    {% include "components/summary_card.html" with label="Monthly Income" value=summary.income|inr icon="arrow-down-left" icon_bg="bg-[#FAF7F0] text-[#800020]" value_class="text-[#15803D]" subtext="Money earned this month" %}
+    {% include "components/summary_card.html" with label="Monthly Expense" value=summary.expense|inr icon="arrow-up-right" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Essential: "|add:summary.essential_spending|inr %}
     {% if summary.surplus >= 0 %}
-      {% include "components/summary_card.html" with label="Monthly Surplus" value=summary.surplus|inr icon="wallet" icon_bg="bg-[#DCFCE7] text-[#15803D]" value_class="text-[#15803D]" subtext="Left after expenses & loan interest" %}
+      {% include "components/summary_card.html" with label="Monthly Surplus" value=summary.surplus|inr icon="wallet" icon_bg="bg-[#FAF7F0] text-[#800020]" value_class="text-[#15803D]" subtext="Left after expenses & loan interest" %}
     {% else %}
-      {% include "components/summary_card.html" with label="Monthly Deficit" value=summary.surplus|inr icon="wallet" icon_bg="bg-rose-50 text-rose-600" value_class="text-rose-600" subtext="Expenses + interest exceed income" %}
+      {% include "components/summary_card.html" with label="Monthly Deficit" value=summary.surplus|inr icon="wallet" icon_bg="bg-rose-50 text-[#800020]" value_class="text-[#800020]" subtext="Expenses + interest exceed income" %}
     {% endif %}
     {% with rate_str=summary.savings_rate|stringformat:"s"|add:"%" %}
-      {% include "components/summary_card.html" with label="Savings Rate" value=rate_str icon="percent" icon_bg="bg-[#DCFCE7] text-[#15803D]" subtext="Share of income saved this month" %}
+      {% include "components/summary_card.html" with label="Savings Rate" value=rate_str icon="percent" icon_bg="bg-[#FAF7F0] text-[#C5A572]" value_class="text-[#800020]" subtext="Share of income saved this month" %}
     {% endwith %}
   </div>
 
@@ -72,27 +72,27 @@
     <div class="fp-card p-6">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h2 class="text-base font-semibold text-stone-900">Expense Breakdown</h2>
-          <p class="text-xs text-stone-500">Where your money went in {{ summary.month_label }}</p>
+          <h2 class="text-base font-semibold text-[#23191B]">Expense Breakdown</h2>
+          <p class="text-xs text-[#6E5D61]">Where your money went in {{ summary.month_label }}</p>
         </div>
-        <a href="{% url 'budget_list' %}" class="text-xs font-semibold text-[#15803D] hover:underline">View Budgets →</a>
+        <a href="{% url 'budget_list' %}" class="text-xs font-semibold text-[#800020] hover:underline">View Budgets →</a>
       </div>
       {% if summary.expense_by_category.labels %}
       <div class="h-72">
         <canvas id="expense-doughnut"></canvas>
       </div>
       {% else %}
-      <p class="text-sm text-stone-500 py-14 text-center">No expenses recorded for {{ summary.month_label }} yet.</p>
+      <p class="text-sm text-[#6E5D61] py-14 text-center">No expenses recorded for {{ summary.month_label }} yet.</p>
       {% endif %}
     </div>
 
     <div class="fp-card p-6">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h2 class="text-base font-semibold text-stone-900">6-Month Cashflow Trend</h2>
-          <p class="text-xs text-stone-500">Income vs. expenses across recent months</p>
+          <h2 class="text-base font-semibold text-[#23191B]">6-Month Cashflow Trend</h2>
+          <p class="text-xs text-[#6E5D61]">Income vs. expenses across recent months</p>
         </div>
-        <a href="{% url 'transaction_list' %}" class="text-xs font-semibold text-[#15803D] hover:underline">All Transactions →</a>
+        <a href="{% url 'transaction_list' %}" class="text-xs font-semibold text-[#800020] hover:underline">All Transactions →</a>
       </div>
       <div class="h-72">
         <canvas id="cashflow-bar"></canvas>
@@ -101,17 +101,17 @@
   </div>
 
   <div class="mb-2.5 flex items-center justify-between">
-    <h2 class="text-xs font-semibold uppercase tracking-wider text-stone-500">Planning &amp; Protection Health</h2>
+    <h2 class="text-xs font-semibold uppercase tracking-wider text-[#6E5D61]">Planning &amp; Protection Health</h2>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    {% include "components/summary_card.html" with label="Essential Spending" value=summary.essential_spending|inr icon="receipt" icon_bg="bg-stone-100 text-stone-700" subtext="Needs & fixed bills this month" %}
+    {% include "components/summary_card.html" with label="Essential Spending" value=summary.essential_spending|inr icon="receipt" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Needs & fixed bills this month" %}
     {% with util_str=summary.overall_budget_utilisation|stringformat:"s"|add:"%" %}
-      {% include "components/summary_card.html" with label="Budget Utilisation" value=util_str icon="gauge" icon_bg="bg-amber-50 text-[#D97706]" subtext="Budgeted categories this month" %}
+      {% include "components/summary_card.html" with label="Budget Utilisation" value=util_str icon="gauge" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Budgeted categories this month" %}
     {% endwith %}
     {% with cov_str=summary.emergency_coverage|stringformat:"s"|add:" mo" target_str="Target: "|add:summary.emergency_target_months|stringformat:"s"|add:" mo" %}
-      {% include "components/summary_card.html" with label="Emergency Coverage" value=cov_str icon="shield-check" icon_bg="bg-[#DCFCE7] text-[#15803D]" subtext=target_str %}
+      {% include "components/summary_card.html" with label="Emergency Coverage" value=cov_str icon="shield-check" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext=target_str %}
     {% endwith %}
-    {% include "components/summary_card.html" with label="Debt Outstanding" value=summary.total_debt_outstanding|inr icon="credit-card" icon_bg="bg-stone-100 text-stone-700" subtext="Invested: "|add:summary.total_investment_value|inr %}
+    {% include "components/summary_card.html" with label="Debt Outstanding" value=summary.total_debt_outstanding|inr icon="credit-card" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Invested: "|add:summary.total_investment_value|inr %}
   </div>
 {% else %}
   {% url 'transaction_create' as create_tx_url %}

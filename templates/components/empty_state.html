@@ -1,12 +1,12 @@
-<div class="fp-card border-dashed border-stone-300 p-10 text-center">
-  <div class="w-12 h-12 rounded-2xl bg-stone-100 text-stone-600 flex items-center justify-center mx-auto mb-4 ring-1 ring-stone-200">
-    <i data-lucide="{{ icon|default:'inbox' }}" class="w-6 h-6"></i>
+<div class="fp-card border-dashed border-[#C5A572] p-10 text-center">
+  <div class="w-12 h-12 rounded-2xl bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/60 flex items-center justify-center mx-auto mb-4">
+    <i data-lucide="{{ icon|default:'inbox' }}" class="w-6 h-6 text-[#C5A572]"></i>
   </div>
-  <h3 class="text-base font-semibold text-stone-900">{{ title }}</h3>
-  <p class="mt-1.5 text-sm text-stone-500 max-w-md mx-auto leading-relaxed">{{ description }}</p>
+  <h3 class="text-base font-semibold text-[#23191B]">{{ title }}</h3>
+  <p class="mt-1.5 text-sm text-[#6E5D61] max-w-md mx-auto leading-relaxed">{{ description }}</p>
   {% if action_url and action_label %}
   <div class="mt-5">
-    <a href="{{ action_url }}" class="fp-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium">
+    <a href="{{ action_url }}" class="fp-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium">
       <i data-lucide="plus" class="w-4 h-4"></i>
       <span>{{ action_label }}</span>
     </a>

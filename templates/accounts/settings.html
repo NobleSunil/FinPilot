@@ -4,15 +4,15 @@
 {% block content %}
 <div class="grid lg:grid-cols-3 gap-6">
   <div class="lg:col-span-2 fp-card p-6">
-    <h2 class="text-base font-semibold text-stone-900">Profile &amp; Ledger Baseline</h2>
-    <p class="text-xs text-stone-500 mt-0.5 mb-5">Update your contact info, opening cash balance, and Emergency Fund target months.</p>
+    <h2 class="text-base font-semibold text-[#23191B]">Profile &amp; Ledger Baseline</h2>
+    <p class="text-xs text-[#6E5D61] mt-0.5 mb-5">Update your contact info, opening cash balance, and Emergency Fund target months.</p>
     <form method="post" class="space-y-4">
       {% csrf_token %}
       {% for field in form %}
         {% include "components/form_field.html" with field=field %}
       {% endfor %}
       <div class="pt-2">
-        <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-medium">
+        <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-sm font-medium">
           Save Changes
         </button>
       </div>
@@ -21,19 +21,19 @@
 
   <div class="space-y-4">
     <div class="fp-card fp-card-interactive p-6">
-      <h2 class="text-base font-semibold text-stone-900">Categories</h2>
-      <p class="mt-1 text-sm text-stone-600 mb-4">Manage your income, expense, and essential categories.</p>
-      <a href="{% url 'category_list' %}" class="fp-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium text-stone-700">
-        <i data-lucide="tags" class="w-4 h-4"></i>
+      <h2 class="text-base font-semibold text-[#23191B]">Categories</h2>
+      <p class="mt-1 text-sm text-[#6E5D61] mb-4">Manage your income, expense, and essential categories.</p>
+      <a href="{% url 'category_list' %}" class="fp-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium">
+        <i data-lucide="tags" class="w-4 h-4 text-[#C5A572]"></i>
         <span>Manage Categories</span>
       </a>
     </div>
 
     <div class="fp-card fp-card-interactive p-6">
-      <h2 class="text-base font-semibold text-stone-900">Security</h2>
-      <p class="mt-1 text-sm text-stone-600 mb-4">Update your account password anytime.</p>
-      <a href="{% url 'password_change' %}" class="fp-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium text-stone-700">
-        <i data-lucide="key-round" class="w-4 h-4"></i>
+      <h2 class="text-base font-semibold text-[#23191B]">Security</h2>
+      <p class="mt-1 text-sm text-[#6E5D61] mb-4">Update your account password anytime.</p>
+      <a href="{% url 'password_change' %}" class="fp-btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium">
+        <i data-lucide="key-round" class="w-4 h-4 text-[#C5A572]"></i>
         <span>Change Password</span>
       </a>
     </div>

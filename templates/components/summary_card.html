@@ -1,14 +1,14 @@
 <div class="fp-card fp-card-interactive p-5">
   <div class="flex items-center justify-between gap-2">
-    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{{ label }}</p>
+    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#6E5D61]">{{ label }}</p>
     {% if icon %}
-    <span class="w-9 h-9 rounded-xl flex items-center justify-center ring-1 ring-inset ring-stone-900/5 shrink-0 {{ icon_bg|default:'bg-stone-100 text-stone-600' }}">
+    <span class="w-9 h-9 rounded-xl flex items-center justify-center border border-[#C5A572]/45 shrink-0 {{ icon_bg|default:'bg-[#FAF7F0] text-[#800020]' }}">
       <i data-lucide="{{ icon }}" class="w-4 h-4"></i>
     </span>
     {% endif %}
   </div>
-  <p class="fp-display mt-2.5 text-2xl font-bold tracking-tight tabular-nums {{ value_class|default:'text-stone-900' }}">{{ value }}</p>
+  <p class="fp-display mt-2.5 text-2xl font-bold tracking-tight tabular-nums {{ value_class|default:'text-[#23191B]' }}">{{ value }}</p>
   {% if subtext %}
-  <p class="mt-1 text-xs text-stone-500">{{ subtext }}</p>
+  <p class="mt-1 text-xs text-[#6E5D61]">{{ subtext }}</p>
   {% endif %}
 </div>

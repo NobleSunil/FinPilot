@@ -3,68 +3,68 @@
 {% block title %}{{ investment.name }} — FinPilot{% endblock %}
 {% block page_title %}{{ investment.name }}{% endblock %}
 {% block header_actions %}
-<a href="{% url 'investment_edit' investment.pk %}" class="fp-btn-secondary px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-stone-700 text-sm font-medium">Edit</a>
+<a href="{% url 'investment_edit' investment.pk %}" class="fp-btn-secondary px-3.5 py-2 rounded-xl border text-sm font-medium">Edit</a>
 <button
   type="button"
   data-confirm-delete
   data-delete-url="{% url 'investment_delete' investment.pk %}"
   data-delete-message="Delete investment '{{ investment.name }}'?"
-  class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-medium hover:bg-rose-100 transition-colors"
+  class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-[#800020] text-sm font-medium hover:bg-rose-100 transition-colors"
 >Delete</button>
 {% endblock %}
 {% block content %}
 <div class="mb-4">
-  <a href="{% url 'investment_list' %}" class="inline-flex items-center gap-1.5 text-sm text-stone-600 hover:text-stone-900">
-    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+  <a href="{% url 'investment_list' %}" class="inline-flex items-center gap-1.5 text-sm text-[#800020] hover:text-[#5C0017] font-medium">
+    <i data-lucide="arrow-left" class="w-4 h-4 text-[#C5A572]"></i>
     <span>Back to Investments</span>
   </a>
 </div>
 
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  {% include "components/summary_card.html" with label="Total Invested" value=status.invested|inr icon="wallet" icon_bg="bg-stone-100 text-stone-800" %}
-  {% include "components/summary_card.html" with label="Current Value" value=status.value|inr icon="trending-up" icon_bg="bg-[#DCFCE7] text-[#15803D]" value_class="text-[#15803D]" %}
+  {% include "components/summary_card.html" with label="Total Invested" value=status.invested|inr icon="wallet" icon_bg="bg-[#FAF7F0] text-[#800020]" %}
+  {% include "components/summary_card.html" with label="Current Value" value=status.value|inr icon="trending-up" icon_bg="bg-[#FAF7F0] text-[#15803D]" value_class="text-[#15803D]" %}
   {% with pct_str=status.gain_loss_pct|stringformat:"s"|add:"%" %}
-    {% include "components/summary_card.html" with label="Gain / Loss" value=status.gain_loss|inr icon="percent" icon_bg="bg-amber-50 text-[#D97706]" subtext=pct_str %}
+    {% include "components/summary_card.html" with label="Gain / Loss" value=status.gain_loss|inr icon="percent" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext=pct_str %}
   {% endwith %}
   {% with ret_str=investment.expected_return_pct|stringformat:"s"|add:"% p.a." %}
-    {% include "components/summary_card.html" with label="Assumed Return" value=ret_str icon="sliders" icon_bg="bg-stone-100 text-stone-700" subtext="Illustrative assumption" %}
+    {% include "components/summary_card.html" with label="Assumed Return" value=ret_str icon="sliders" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Illustrative assumption" %}
   {% endwith %}
 </div>
 
 <div class="grid lg:grid-cols-2 gap-6">
   <div class="fp-card p-6">
-    <h2 class="text-base font-semibold text-stone-900 mb-1">Record Contribution</h2>
-    <p class="text-xs text-stone-500 mb-4">Creates a ledger transfer from cash into this investment.</p>
+    <h2 class="text-base font-semibold text-[#23191B] mb-1">Record Contribution</h2>
+    <p class="text-xs text-[#6E5D61] mb-4">Creates a ledger transfer from cash into this investment.</p>
     <form method="post" action="{% url 'investment_contribute' investment.pk %}" class="space-y-4">
       {% csrf_token %}
       {% for field in contribution_form %}
         {% include "components/form_field.html" with field=field %}
       {% endfor %}
-      <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-white text-sm font-medium">
+      <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-sm font-medium">
         Record Contribution
       </button>
     </form>
   </div>
 
   <div class="fp-card overflow-hidden">
-    <div class="px-6 py-4 border-b border-stone-200">
-      <h2 class="text-base font-semibold text-stone-900">Contribution History</h2>
+    <div class="px-6 py-4 border-b border-[#C5A572]/35">
+      <h2 class="text-base font-semibold text-[#23191B]">Contribution History</h2>
     </div>
     {% if contributions %}
     <div class="overflow-x-auto">
       <table class="w-full text-sm text-left">
-        <thead class="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
+        <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
           <tr>
             <th class="px-4 py-3">Date</th>
             <th class="px-4 py-3">Notes</th>
             <th class="px-4 py-3 text-right">Amount</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-stone-100 tabular-nums">
+        <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
           {% for tx in contributions %}
           <tr class="fp-table-row">
-            <td class="px-4 py-2.5 text-stone-600">{{ tx.date|date:"d M Y" }}</td>
-            <td class="px-4 py-2.5 text-stone-700">{{ tx.description|default:"—" }}</td>
+            <td class="px-4 py-2.5 text-[#6E5D61]">{{ tx.date|date:"d M Y" }}</td>
+            <td class="px-4 py-2.5 text-[#23191B]">{{ tx.description|default:"—" }}</td>
             <td class="px-4 py-2.5 text-right font-semibold text-[#15803D]">{{ tx.amount|inr }}</td>
           </tr>
           {% endfor %}
@@ -72,7 +72,7 @@
       </table>
     </div>
     {% else %}
-    <p class="px-6 py-8 text-sm text-stone-500 text-center">No contributions recorded yet.</p>
+    <p class="px-6 py-8 text-sm text-[#6E5D61] text-center">No contributions recorded yet.</p>
     {% endif %}
   </div>
 </div>

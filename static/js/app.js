@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (window.Chart) {
     window.Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-    window.Chart.defaults.color = "#78716C";
+    window.Chart.defaults.color = "#6E5D61";
 
     const expenseEl = document.getElementById("expense-doughnut");
     const expenseDataEl = document.getElementById("expense-chart-data");
@@ -133,18 +133,18 @@ document.addEventListener("DOMContentLoaded", () => {
               {
                 data: data.values,
                 backgroundColor: [
-                  "#14532D",
-                  "#15803D",
-                  "#D97706",
-                  "#0D9488",
-                  "#44403C",
-                  "#CA8A04",
-                  "#65A30D",
-                  "#78716C",
+                  "#800020",
+                  "#C5A572",
+                  "#5C0017",
+                  "#A68552",
+                  "#B43E5C",
+                  "#D9BF93",
+                  "#4A3538",
+                  "#8C6D46",
                 ],
                 hoverOffset: 8,
                 borderWidth: 3,
-                borderColor: "#FFFFFF",
+                borderColor: "#FFFDF9",
               },
             ],
           },
@@ -158,7 +158,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 labels: { boxWidth: 10, padding: 14, usePointStyle: true },
               },
               tooltip: {
-                backgroundColor: "#14532D",
+                backgroundColor: "#5C0017",
+                borderColor: "#C5A572",
+                borderWidth: 1,
                 padding: 10,
                 cornerRadius: 8,
                 callbacks: {
@@ -183,16 +185,16 @@ document.addEventListener("DOMContentLoaded", () => {
             {
               label: "Income",
               data: data.income,
-              backgroundColor: "#15803D",
-              hoverBackgroundColor: "#166534",
+              backgroundColor: "#800020",
+              hoverBackgroundColor: "#5C0017",
               borderRadius: 6,
               borderSkipped: false,
             },
             {
               label: "Expense",
               data: data.expense,
-              backgroundColor: "#D97706",
-              hoverBackgroundColor: "#B45309",
+              backgroundColor: "#C5A572",
+              hoverBackgroundColor: "#A68552",
               borderRadius: 6,
               borderSkipped: false,
             },
@@ -205,7 +207,7 @@ document.addEventListener("DOMContentLoaded", () => {
             x: { grid: { display: false } },
             y: {
               beginAtZero: true,
-              grid: { color: "rgba(28, 25, 23, 0.06)" },
+              grid: { color: "rgba(197, 165, 114, 0.22)" },
               ticks: { callback: (val) => formatInrTooltip(val) },
             },
           },
@@ -215,7 +217,9 @@ document.addEventListener("DOMContentLoaded", () => {
               labels: { boxWidth: 10, padding: 14, usePointStyle: true },
             },
             tooltip: {
-              backgroundColor: "#14532D",
+              backgroundColor: "#5C0017",
+              borderColor: "#C5A572",
+              borderWidth: 1,
               padding: 10,
               cornerRadius: 8,
               callbacks: {
@@ -262,8 +266,8 @@ function renderInvestmentProjectionChart() {
         {
           label: "Conservative",
           data: data.conservative,
-          borderColor: "#78716C",
-          backgroundColor: "rgba(120, 113, 108, 0.08)",
+          borderColor: "#6E5D61",
+          backgroundColor: "rgba(110, 93, 97, 0.08)",
           borderWidth: 2,
           pointRadius: 2.5,
           tension: 0.3,
@@ -271,8 +275,8 @@ function renderInvestmentProjectionChart() {
         {
           label: "Moderate",
           data: data.moderate,
-          borderColor: "#D97706",
-          backgroundColor: "rgba(217, 119, 6, 0.08)",
+          borderColor: "#C5A572",
+          backgroundColor: "rgba(197, 165, 114, 0.14)",
           borderWidth: 2.5,
           pointRadius: 3,
           tension: 0.3,
@@ -280,8 +284,8 @@ function renderInvestmentProjectionChart() {
         {
           label: "Optimistic",
           data: data.optimistic,
-          borderColor: "#15803D",
-          backgroundColor: "rgba(21, 128, 61, 0.14)",
+          borderColor: "#800020",
+          backgroundColor: "rgba(128, 0, 32, 0.12)",
           borderWidth: 2.5,
           fill: true,
           pointRadius: 3,
@@ -298,7 +302,9 @@ function renderInvestmentProjectionChart() {
           labels: { boxWidth: 10, padding: 12, usePointStyle: true },
         },
         tooltip: {
-          backgroundColor: "#14532D",
+          backgroundColor: "#5C0017",
+          borderColor: "#C5A572",
+          borderWidth: 1,
           padding: 10,
           cornerRadius: 8,
           callbacks: {
@@ -310,7 +316,7 @@ function renderInvestmentProjectionChart() {
         x: { grid: { display: false } },
         y: {
           beginAtZero: true,
-          grid: { color: "rgba(28, 25, 23, 0.06)" },
+          grid: { color: "rgba(197, 165, 114, 0.22)" },
           ticks: { callback: (val) => formatInrTooltip(val) },
         },
       },

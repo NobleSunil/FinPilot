@@ -3,32 +3,32 @@
 {% block title %}Goals &amp; Savings — FinPilot{% endblock %}
 {% block page_title %}Goals &amp; Savings{% endblock %}
 {% block header_actions %}
-<a href="{% url 'goal_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-medium">
-  <i data-lucide="plus" class="w-4 h-4"></i>
+<a href="{% url 'goal_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
+  <i data-lucide="plus" class="w-4 h-4 text-[#C5A572]"></i>
   <span>Add Goal</span>
 </a>
 {% endblock %}
 {% block content %}
-<div class="fp-hero-card text-white rounded-2xl p-6 mb-6">
+<div class="fp-hero-card text-[#FAF7F0] rounded-2xl p-6 mb-6">
   <div class="relative z-10 flex flex-wrap items-start justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
-        <span class="text-[11px] font-semibold uppercase tracking-widest text-amber-300">Emergency Fund</span>
+        <span class="text-[11px] font-semibold uppercase tracking-widest text-[#E2C99C]">Emergency Fund</span>
         {% if emergency_card %}
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {% if emergency_card.adequacy == 'Healthy' %}bg-emerald-500/20 text-emerald-200{% elif emergency_card.adequacy == 'Building' %}bg-amber-500/20 text-amber-200{% else %}bg-rose-500/20 text-rose-200{% endif %}">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium {% if emergency_card.adequacy == 'Healthy' %}bg-[#FAF7F0]/15 text-[#E2C99C] border border-[#C5A572]/50{% elif emergency_card.adequacy == 'Building' %}bg-amber-500/20 text-amber-200{% else %}bg-rose-500/25 text-rose-100{% endif %}">
           {{ emergency_card.adequacy }}
         </span>
         {% endif %}
       </div>
       {% if emergency_card %}
-      <h2 class="mt-1.5 text-2xl font-bold tabular-nums">{{ emergency_card.saved|inr }} <span class="text-sm font-normal text-emerald-100/80">of {{ emergency_card.goal.target_amount|inr }}</span></h2>
-      <p class="mt-1 text-xs text-emerald-100/80 tabular-nums">
-        Coverage: <strong class="text-white">{{ emergency_card.coverage_months }} months</strong> (target: {{ emergency_months }} months × {{ avg_essential|inr }}/mo essential = {{ suggested_emergency|inr }})
+      <h2 class="mt-1.5 text-2xl font-bold tabular-nums">{{ emergency_card.saved|inr }} <span class="text-sm font-normal text-[#FAF7F0]/75">of {{ emergency_card.goal.target_amount|inr }}</span></h2>
+      <p class="mt-1 text-xs text-[#FAF7F0]/80 tabular-nums">
+        Coverage: <strong class="text-[#FAF7F0]">{{ emergency_card.coverage_months }} months</strong> (target: {{ emergency_months }} months × {{ avg_essential|inr }}/mo essential = {{ suggested_emergency|inr }})
       </p>
       {% else %}
       <h2 class="mt-1.5 text-xl font-bold">Build your safety net</h2>
-      <p class="mt-1 text-xs text-emerald-100/80 tabular-nums">
-        Suggested target: {{ emergency_months }} months × {{ avg_essential|inr }}/mo essential = <strong class="text-white">{{ suggested_emergency|inr }}</strong>
+      <p class="mt-1 text-xs text-[#FAF7F0]/80 tabular-nums">
+        Suggested target: {{ emergency_months }} months × {{ avg_essential|inr }}/mo essential = <strong class="text-[#FAF7F0]">{{ suggested_emergency|inr }}</strong>
       </p>
       {% endif %}
     </div>
@@ -38,16 +38,16 @@
         {% if suggested_emergency > 0 %}
         <form method="post" action="{% url 'goal_use_suggested' emergency_card.goal.pk %}">
           {% csrf_token %}
-          <button type="submit" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium text-white transition-colors">
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-[#C5A572]/45 text-xs font-medium text-[#FAF7F0] transition-colors">
             Use Suggested Target ({{ suggested_emergency|inr }})
           </button>
         </form>
         {% endif %}
-        <a href="{% url 'goal_detail' emergency_card.goal.pk %}" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-xs font-semibold text-stone-950 transition-colors">
+        <a href="{% url 'goal_detail' emergency_card.goal.pk %}" class="px-3.5 py-2 rounded-xl bg-[#C5A572] hover:bg-[#D9BF93] text-xs font-semibold text-[#23191B] transition-colors shadow-sm">
           Contribute / Manage
         </a>
       {% else %}
-        <a href="{% url 'goal_create' %}?goal_type=emergency&target_amount={{ suggested_emergency }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-xs font-semibold text-stone-950 transition-colors">
+        <a href="{% url 'goal_create' %}?goal_type=emergency&target_amount={{ suggested_emergency }}" class="px-4 py-2 rounded-xl bg-[#C5A572] hover:bg-[#D9BF93] text-xs font-semibold text-[#23191B] transition-colors shadow-sm">
           Create Emergency Fund
         </a>
       {% endif %}
@@ -56,7 +56,7 @@
   {% if emergency_card %}
   <div class="relative z-10 mt-4">
     <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
-      <div class="fp-progress-fill h-full bg-gradient-to-r from-[#22C55E] to-[#D97706] rounded-full" style="width: {% if emergency_card.percent > 100 %}100{% else %}{{ emergency_card.percent }}{% endif %}%"></div>
+      <div class="fp-progress-fill h-full bg-gradient-to-r from-[#C5A572] to-[#E7D0A7] rounded-full" style="width: {% if emergency_card.percent > 100 %}100{% else %}{{ emergency_card.percent }}{% endif %}%"></div>
     </div>
   </div>
   {% endif %}
@@ -68,15 +68,15 @@
   <div class="fp-card fp-card-interactive p-6">
     <div class="flex items-start justify-between gap-3 mb-3">
       <div>
-        <a href="{% url 'goal_detail' row.goal.pk %}" class="text-base font-semibold text-stone-900 hover:text-[#15803D] transition-colors">{{ row.goal.name }}</a>
-        <p class="text-xs text-stone-500 mt-0.5">{{ row.goal.get_goal_type_display }}{% if row.goal.target_date %} · Target {{ row.goal.target_date|date:"M Y" }}{% endif %}</p>
+        <a href="{% url 'goal_detail' row.goal.pk %}" class="text-base font-semibold text-[#23191B] hover:text-[#800020] transition-colors">{{ row.goal.name }}</a>
+        <p class="text-xs text-[#6E5D61] mt-0.5">{{ row.goal.get_goal_type_display }}{% if row.goal.target_date %} · Target {{ row.goal.target_date|date:"M Y" }}{% endif %}</p>
       </div>
       <div class="flex items-center gap-1.5">
-        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium {% if row.goal.priority == 1 %}bg-rose-50 text-rose-700{% elif row.goal.priority == 2 %}bg-stone-100 text-stone-700{% else %}bg-stone-50 text-stone-500{% endif %}">
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium {% if row.goal.priority == 1 %}bg-rose-50 text-[#800020] border border-rose-200{% elif row.goal.priority == 2 %}bg-[#FAF7F0] text-[#6E5D61] border border-[#C5A572]/50{% else %}bg-[#FAF7F0] text-[#6E5D61]{% endif %}">
           P{{ row.goal.priority }} {{ row.goal.get_priority_display }}
         </span>
         {% if row.feasibility %}
-        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium {% if row.feasibility == 'On track' %}bg-[#DCFCE7] text-[#14532D]{% elif row.feasibility == 'Stretch' %}bg-amber-50 text-amber-800{% else %}bg-rose-50 text-rose-700{% endif %}">
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium {% if row.feasibility == 'On track' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% elif row.feasibility == 'Stretch' %}bg-amber-50 text-amber-800 border border-[#C5A572]{% else %}bg-rose-50 text-[#800020] border border-rose-200{% endif %}">
           {{ row.feasibility }}
         </span>
         {% endif %}
@@ -85,15 +85,15 @@
 
     <div class="flex items-baseline justify-between mb-2 tabular-nums">
       <div>
-        <span class="fp-display text-xl font-bold text-stone-900">{{ row.saved|inr }}</span>
-        <span class="text-xs text-stone-500"> / {{ row.goal.target_amount|inr }}</span>
+        <span class="fp-display text-xl font-bold text-[#23191B]">{{ row.saved|inr }}</span>
+        <span class="text-xs text-[#6E5D61]"> / {{ row.goal.target_amount|inr }}</span>
       </div>
-      <span class="text-sm font-semibold text-[#15803D]">{{ row.percent }}%</span>
+      <span class="text-sm font-semibold text-[#800020]">{{ row.percent }}%</span>
     </div>
 
     {% include "components/progress_bar.html" with percent=row.percent %}
 
-    <div class="mt-4 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 tabular-nums">
+    <div class="mt-4 pt-3 border-t border-[#C5A572]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E5D61] tabular-nums">
       <span>
         {% if row.required_monthly is not None %}
           Need {{ row.required_monthly|inr }}/mo (avg surplus {{ avg_surplus|inr }})
@@ -101,7 +101,7 @@
           Avg recent: {{ row.avg_recent_contribution|inr }}/mo
         {% endif %}
       </span>
-      <a href="{% url 'goal_detail' row.goal.pk %}" class="font-semibold text-[#14532D] hover:text-[#15803D] transition-colors">Contribute &amp; Details →</a>
+      <a href="{% url 'goal_detail' row.goal.pk %}" class="font-semibold text-[#800020] hover:text-[#5C0017] transition-colors">Contribute &amp; Details →</a>
     </div>
   </div>
   {% endfor %}
@@ -111,14 +111,14 @@
   {% include "components/empty_state.html" with icon="target" title="No savings goals yet" description="Create savings goals or an emergency fund to track transfers and pace." action_url=create_goal_url action_label="Add Goal" %}
 {% endif %}
 
-<p class="text-xs text-stone-500 mb-6">
+<p class="text-xs text-[#6E5D61] mb-6">
   * Pace labels (On track / Stretch / Unrealistic) are illustrative guidance comparing required monthly savings against your recent 3-month average surplus ({{ avg_surplus|inr }}/mo).
 </p>
 
 <div class="grid lg:grid-cols-2 gap-6">
   <div class="fp-card p-6">
-    <h2 class="text-base font-semibold text-stone-900 mb-1">Goal What-If Calculator</h2>
-    <p class="text-xs text-stone-500 mb-4">Adjust monthly savings or target date to check timeline and required pace.</p>
+    <h2 class="text-base font-semibold text-[#23191B] mb-1">Goal What-If Calculator</h2>
+    <p class="text-xs text-[#6E5D61] mb-4">Adjust monthly savings or target date to check timeline and required pace.</p>
     <form
       hx-get="{% url 'goal_what_if' %}"
       hx-target="#goal-what-if-result"
@@ -126,8 +126,8 @@
       class="grid sm:grid-cols-2 gap-3 mb-4"
     >
       <div>
-        <label class="block text-xs font-medium text-stone-600 mb-1">Goal (optional)</label>
-        <select name="goal_id" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white">
+        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Goal (optional)</label>
+        <select name="goal_id" class="w-full rounded-xl border border-[#C5A572]/60 px-3 py-2 text-sm bg-white">
           <option value="">Custom Target</option>
           {% for g in all_goals %}
           <option value="{{ g.pk }}">{{ g.name }}</option>
@@ -135,42 +135,42 @@
         </select>
       </div>
       <div>
-        <label class="block text-xs font-medium text-stone-600 mb-1">Custom Target (₹)</label>
-        <input type="number" step="0.01" min="0" name="target_amount" value="100000" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm">
+        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Custom Target (₹)</label>
+        <input type="number" step="0.01" min="0" name="target_amount" value="100000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm">
       </div>
       <div>
-        <label class="block text-xs font-medium text-stone-600 mb-1">Monthly Contribution (₹)</label>
-        <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm">
+        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Monthly Contribution (₹)</label>
+        <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm">
       </div>
       <div>
-        <label class="block text-xs font-medium text-stone-600 mb-1">Target Date (optional)</label>
-        <input type="date" name="target_date" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm">
+        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Target Date (optional)</label>
+        <input type="date" name="target_date" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm">
       </div>
     </form>
-    <div id="goal-what-if-result" class="text-sm text-stone-600">
+    <div id="goal-what-if-result" class="text-sm text-[#6E5D61]">
       Change any value above to calculate timeline and required monthly savings.
     </div>
   </div>
 
   <div class="fp-card overflow-hidden">
-    <div class="px-6 py-4 border-b border-stone-200">
-      <h2 class="text-base font-semibold text-stone-900">Recent Goal Contributions</h2>
+    <div class="px-6 py-4 border-b border-[#C5A572]/35">
+      <h2 class="text-base font-semibold text-[#23191B]">Recent Goal Contributions</h2>
     </div>
     {% if recent_contributions %}
     <div class="overflow-x-auto">
       <table class="w-full text-sm text-left">
-        <thead class="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
+        <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
           <tr>
             <th class="px-4 py-3">Date</th>
             <th class="px-4 py-3">Goal</th>
             <th class="px-4 py-3 text-right">Amount</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-stone-100 tabular-nums">
+        <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
           {% for tx in recent_contributions %}
           <tr class="fp-table-row">
-            <td class="px-4 py-2.5 text-stone-600">{{ tx.date|date:"d M Y" }}</td>
-            <td class="px-4 py-2.5 font-medium text-stone-900">{{ tx.goal.name }}</td>
+            <td class="px-4 py-2.5 text-[#6E5D61]">{{ tx.date|date:"d M Y" }}</td>
+            <td class="px-4 py-2.5 font-medium text-[#23191B]">{{ tx.goal.name }}</td>
             <td class="px-4 py-2.5 text-right font-semibold text-[#15803D]">{{ tx.amount|inr }}</td>
           </tr>
           {% endfor %}
@@ -178,7 +178,7 @@
       </table>
     </div>
     {% else %}
-    <p class="px-6 py-8 text-sm text-stone-500 text-center">No goal contributions recorded yet.</p>
+    <p class="px-6 py-8 text-sm text-[#6E5D61] text-center">No goal contributions recorded yet.</p>
     {% endif %}
   </div>
 </div>

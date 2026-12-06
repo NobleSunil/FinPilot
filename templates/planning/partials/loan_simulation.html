@@ -1,16 +1,16 @@
 {% load currency_tags %}
-<div class="fp-fade-in grid grid-cols-3 gap-3 bg-stone-50 rounded-xl border border-stone-200 p-4 tabular-nums">
+<div class="fp-fade-in grid grid-cols-3 gap-3 bg-[#FAF7F0] rounded-xl border border-[#C5A572]/45 p-4 tabular-nums">
   <div>
-    <p class="text-xs text-stone-500">Months Saved</p>
-    <p class="text-lg font-bold text-[#15803D]">{{ effect.months_saved }}</p>
+    <p class="text-xs text-[#6E5D61]">Months Saved</p>
+    <p class="text-lg font-bold text-[#800020]">{{ effect.months_saved }}</p>
   </div>
   <div>
-    <p class="text-xs text-stone-500">Interest Saved</p>
-    <p class="text-lg font-bold text-[#15803D]">{{ effect.interest_saved|inr }}</p>
+    <p class="text-xs text-[#6E5D61]">Interest Saved</p>
+    <p class="text-lg font-bold text-[#800020]">{{ effect.interest_saved|inr }}</p>
   </div>
   <div>
-    <p class="text-xs text-stone-500">New Debt-Free</p>
-    <p class="text-sm font-semibold text-stone-900 mt-1">
+    <p class="text-xs text-[#6E5D61]">New Debt-Free</p>
+    <p class="text-sm font-semibold text-[#23191B] mt-1">
       {% if new_debt_free_date %}{{ new_debt_free_date|date:"M Y" }}{% else %}—{% endif %}
     </p>
   </div>

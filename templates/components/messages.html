@@ -1,9 +1,9 @@
 {% if messages %}
 <div class="space-y-2.5 mb-5">
   {% for message in messages %}
-  <div data-alert-box class="fp-fade-in flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border shadow-sm {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'warning' %}bg-amber-50 border-amber-200 text-amber-900{% else %}bg-[#DCFCE7] border-emerald-200 text-[#14532D]{% endif %}">
+  <div data-alert-box class="fp-fade-in flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border shadow-sm {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'warning' %}bg-amber-50 border-[#C5A572] text-amber-900{% else %}bg-[#FFFDF9] border-[#C5A572] text-[#800020]{% endif %}">
     <div class="flex items-center gap-2.5">
-      <i data-lucide="{% if message.tags == 'error' %}alert-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}check-circle-2{% endif %}" class="w-4 h-4 shrink-0"></i>
+      <i data-lucide="{% if message.tags == 'error' %}alert-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}check-circle-2{% endif %}" class="w-4 h-4 shrink-0 {% if message.tags != 'error' and message.tags != 'warning' %}text-[#C5A572]{% endif %}"></i>
       <span>{{ message }}</span>
     </div>
     <button type="button" data-dismiss-alert aria-label="Dismiss message" class="opacity-60 hover:opacity-100 transition-opacity">

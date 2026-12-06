@@ -3,48 +3,48 @@
 
 <div class="fp-fade-in grid lg:grid-cols-2 gap-6 items-start">
   <div class="space-y-4">
-    <div class="grid grid-cols-2 gap-3 bg-stone-50 rounded-xl border border-stone-200 p-4 tabular-nums">
+    <div class="grid grid-cols-2 gap-3 bg-[#FAF7F0] rounded-xl border border-[#C5A572]/45 p-4 tabular-nums">
       <div>
-        <p class="text-xs text-stone-500">Total Invested ({{ projection.years }} yrs)</p>
-        <p class="text-lg font-bold text-stone-900">{{ projection.total_invested|inr }}</p>
+        <p class="text-xs text-[#6E5D61]">Total Invested ({{ projection.years }} yrs)</p>
+        <p class="text-lg font-bold text-[#23191B]">{{ projection.total_invested|inr }}</p>
       </div>
       <div>
-        <p class="text-xs text-stone-500">Projected Value ({{ projection.rate_pct }}%)</p>
-        <p class="text-lg font-bold text-[#15803D]">{{ projection.projected_value|inr }}</p>
+        <p class="text-xs text-[#6E5D61]">Projected Value ({{ projection.rate_pct }}%)</p>
+        <p class="text-lg font-bold text-[#800020]">{{ projection.projected_value|inr }}</p>
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-xl border border-stone-200">
+    <div class="overflow-hidden rounded-xl border border-[#C5A572]/45">
       <table class="w-full text-sm text-left">
-        <thead class="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
+        <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
           <tr>
             <th class="px-4 py-2.5">Scenario</th>
             <th class="px-4 py-2.5 text-right">Assumed Rate</th>
             <th class="px-4 py-2.5 text-right">Projected Value</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-stone-100 tabular-nums">
+        <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
           <tr class="fp-table-row">
-            <td class="px-4 py-2.5 text-stone-600">Conservative</td>
+            <td class="px-4 py-2.5 text-[#6E5D61]">Conservative</td>
             <td class="px-4 py-2.5 text-right">{{ projection.scenarios.conservative.rate_pct }}%</td>
-            <td class="px-4 py-2.5 text-right font-medium text-stone-800">{{ projection.scenarios.conservative.value|inr }}</td>
+            <td class="px-4 py-2.5 text-right font-medium text-[#23191B]">{{ projection.scenarios.conservative.value|inr }}</td>
           </tr>
           <tr class="fp-table-row">
-            <td class="px-4 py-2.5 font-medium text-stone-900">Moderate</td>
+            <td class="px-4 py-2.5 font-medium text-[#23191B]">Moderate</td>
             <td class="px-4 py-2.5 text-right">{{ projection.scenarios.moderate.rate_pct }}%</td>
-            <td class="px-4 py-2.5 text-right font-semibold text-amber-700">{{ projection.scenarios.moderate.value|inr }}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#A68552]">{{ projection.scenarios.moderate.value|inr }}</td>
           </tr>
           <tr class="fp-table-row">
-            <td class="px-4 py-2.5 text-stone-600">Optimistic</td>
+            <td class="px-4 py-2.5 text-[#6E5D61]">Optimistic</td>
             <td class="px-4 py-2.5 text-right">{{ projection.scenarios.optimistic.rate_pct }}%</td>
-            <td class="px-4 py-2.5 text-right font-semibold text-[#15803D]">{{ projection.scenarios.optimistic.value|inr }}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#800020]">{{ projection.scenarios.optimistic.value|inr }}</td>
           </tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <div class="h-64 bg-stone-50/70 rounded-xl border border-stone-200 p-3">
+  <div class="h-64 bg-[#FAF7F0] rounded-xl border border-[#C5A572]/45 p-3">
     <canvas id="investment-projection-chart"></canvas>
   </div>
 </div>

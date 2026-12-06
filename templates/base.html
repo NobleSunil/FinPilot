@@ -18,8 +18,9 @@
             display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
           },
           colors: {
-            pine: { 950: '#052E16', 900: '#14532D', 800: '#166534', 700: '#15803D', 100: '#DCFCE7' },
-            ivory: '#FAF9F6'
+            burgundy: { 950: '#450011', 900: '#5C0017', 800: '#800020', 700: '#9B1636' },
+            ivory: '#FAF7F0',
+            champagne: { 400: '#D9BF93', 500: '#C5A572', 600: '#A68552' }
           }
         }
       }
@@ -31,7 +32,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
   {% block head_extra %}{% endblock %}
 </head>
-<body class="text-stone-900 font-sans antialiased min-h-screen selection:bg-emerald-700/15 selection:text-[#14532D]">
+<body class="text-[#23191B] font-sans antialiased min-h-screen selection:bg-[#800020]/15 selection:text-[#800020]">
   {% block body %}{% endblock %}
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block scripts %}{% endblock %}

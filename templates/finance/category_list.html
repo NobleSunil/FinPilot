@@ -2,22 +2,22 @@
 {% block title %}Categories — FinPilot{% endblock %}
 {% block page_title %}Categories{% endblock %}
 {% block header_actions %}
-<a href="{% url 'category_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-medium">
-  <i data-lucide="plus" class="w-4 h-4"></i>
+<a href="{% url 'category_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
+  <i data-lucide="plus" class="w-4 h-4 text-[#C5A572]"></i>
   <span>Add Category</span>
 </a>
 {% endblock %}
 {% block content %}
 <div class="mb-4">
-  <a href="{% url 'settings' %}" class="inline-flex items-center gap-1.5 text-sm text-stone-600 hover:text-stone-900">
-    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+  <a href="{% url 'settings' %}" class="inline-flex items-center gap-1.5 text-sm text-[#800020] hover:text-[#5C0017] font-medium">
+    <i data-lucide="arrow-left" class="w-4 h-4 text-[#C5A572]"></i>
     <span>Back to Settings</span>
   </a>
 </div>
 
 <div class="fp-card overflow-hidden">
   <table class="w-full text-sm text-left">
-    <thead class="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
+    <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/40 text-[11px] uppercase tracking-wider text-[#6E5D61]">
       <tr>
         <th class="px-4 py-3.5 font-semibold">Name</th>
         <th class="px-4 py-3.5 font-semibold">Kind</th>
@@ -25,18 +25,18 @@
         <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
       </tr>
     </thead>
-    <tbody class="divide-y divide-stone-100">
+    <tbody class="divide-y divide-[#C5A572]/20">
       {% for cat in categories %}
       <tr class="fp-table-row">
-        <td class="px-4 py-3 font-medium text-stone-900">{{ cat.name }}</td>
+        <td class="px-4 py-3 font-medium text-[#23191B]">{{ cat.name }}</td>
         <td class="px-4 py-3">
-          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if cat.kind == 'income' %}bg-[#DCFCE7] text-[#14532D]{% else %}bg-stone-100 text-stone-700{% endif %}">
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if cat.kind == 'income' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% else %}bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50{% endif %}">
             {{ cat.get_kind_display }}
           </span>
         </td>
-        <td class="px-4 py-3 text-stone-600">{% if cat.is_essential %}Yes{% else %}No{% endif %}</td>
+        <td class="px-4 py-3 text-[#6E5D61]">{% if cat.is_essential %}Yes{% else %}No{% endif %}</td>
         <td class="px-4 py-3 text-right space-x-3 fp-row-actions">
-          <a href="{% url 'category_edit' cat.pk %}" class="text-stone-600 hover:text-[#14532D] font-medium">Rename</a>
+          <a href="{% url 'category_edit' cat.pk %}" class="text-[#800020] hover:text-[#5C0017] font-medium">Rename</a>
           <button
             type="button"
             data-confirm-delete
@@ -48,7 +48,7 @@
       </tr>
       {% empty %}
       <tr>
-        <td colspan="4" class="px-4 py-8 text-center text-stone-500">No categories yet.</td>
+        <td colspan="4" class="px-4 py-8 text-center text-[#6E5D61]">No categories yet.</td>
       </tr>
       {% endfor %}
     </tbody>
