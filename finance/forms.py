@@ -24,6 +24,7 @@ class TransactionForm(forms.ModelForm):
             if submitted_kind in (Category.Kind.INCOME, Category.Kind.EXPENSE):
                 qs = qs.filter(kind=submitted_kind)
         self.fields["category"].queryset = qs
+        self.fields["category"].required = True
 
     def clean(self):
         cleaned = super().clean()
@@ -111,6 +112,7 @@ class RecurringItemForm(forms.ModelForm):
             if submitted_kind in (Category.Kind.INCOME, Category.Kind.EXPENSE):
                 qs = qs.filter(kind=submitted_kind)
         self.fields["category"].queryset = qs
+        self.fields["category"].required = True
 
     def clean(self):
         cleaned = super().clean()

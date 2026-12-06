@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -31,6 +31,10 @@ class FinancialProfile(models.Model):
         max_length=20,
         choices=RiskLevel.choices,
         default=RiskLevel.MODERATE,
+    )
+    emergency_months = models.PositiveSmallIntegerField(
+        default=6,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
     )
     onboarding_completed = models.BooleanField(default=False)
 

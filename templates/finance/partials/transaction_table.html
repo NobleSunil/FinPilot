@@ -17,7 +17,19 @@
         {% for tx in page_obj.object_list %}
         <tr class="hover:bg-slate-50/70 transition-colors">
           <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ tx.date|date:"d M Y" }}</td>
-          <td class="px-4 py-3 font-medium text-slate-900">{{ tx.category.name }}</td>
+          <td class="px-4 py-3 font-medium text-slate-900">
+            {% if tx.category %}
+              {{ tx.category.name }}
+            {% elif tx.loan %}
+              Loan: {{ tx.loan.name }}
+            {% elif tx.goal %}
+              Goal: {{ tx.goal.name }}
+            {% elif tx.investment %}
+              Investment: {{ tx.investment.name }}
+            {% else %}
+              Transfer
+            {% endif %}
+          </td>
           <td class="px-4 py-3 text-slate-600">{{ tx.description|default:"—" }}</td>
           <td class="px-4 py-3">
             <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-emerald-700{% elif tx.kind == 'expense' %}bg-slate-100 text-slate-700{% else %}bg-blue-50 text-blue-700{% endif %}">

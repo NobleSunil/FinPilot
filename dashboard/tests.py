@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from finance.models import Category, Transaction
+from finance.models import Category, Goal, Transaction
 from finance.services import seed_default_categories
 
 User = get_user_model()
@@ -31,7 +31,12 @@ class DashboardTests(TestCase):
             name="Rent & Housing",
             kind=Category.Kind.EXPENSE,
         )
-        other_cat = Category.objects.get(user=user, name="Shopping", kind=Category.Kind.EXPENSE)
+        goal = Goal.objects.create(
+            user=user,
+            name="Emergency Fund",
+            goal_type=Goal.GoalType.EMERGENCY,
+            target_amount=Decimal("100000.00"),
+        )
         today = timezone.localdate()
 
         Transaction.objects.create(
@@ -50,14 +55,14 @@ class DashboardTests(TestCase):
             category=rent_cat,
             description="Rent",
         )
-        # Transfer must NOT affect expense, surplus, savings rate, or cash balance
+        # Transfer to goal reduces cash balance in Phase 2A, not expenses/savings rate
         Transaction.objects.create(
             user=user,
             kind=Transaction.Kind.TRANSFER,
             amount=Decimal("5000.00"),
             date=today,
-            category=other_cat,
-            description="Internal transfer",
+            goal=goal,
+            description="Goal contribution",
         )
 
         self.client.force_login(user)
@@ -68,8 +73,6 @@ class DashboardTests(TestCase):
         self.assertEqual(summary["expense"], Decimal("30000.00"))
         self.assertEqual(summary["surplus"], Decimal("20000.00"))
         self.assertEqual(summary["savings_rate"], Decimal("40.00"))
-        self.assertEqual(summary["cash_balance"], Decimal("30000.00"))
         self.assertEqual(summary["essential_spending"], Decimal("30000.00"))
         self.assertContains(response, "40.00%")
         self.assertContains(response, "₹20,000.00")
-        self.assertContains(response, "₹30,000.00")

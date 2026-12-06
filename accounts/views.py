@@ -89,7 +89,8 @@ def settings_view(request):
                 request.user.save(update_fields=["first_name", "email"])
                 profile.risk_level = form.cleaned_data["risk_level"]
                 profile.opening_balance = form.cleaned_data["opening_balance"]
-                profile.save(update_fields=["risk_level", "opening_balance"])
+                profile.emergency_months = form.cleaned_data["emergency_months"]
+                profile.save(update_fields=["risk_level", "opening_balance", "emergency_months"])
             messages.success(request, "Settings saved.")
             return redirect("settings")
     else:
@@ -100,6 +101,7 @@ def settings_view(request):
                 "email": request.user.email,
                 "risk_level": profile.risk_level,
                 "opening_balance": profile.opening_balance,
+                "emergency_months": profile.emergency_months,
             },
         )
     return render(request, "accounts/settings.html", {"form": form})

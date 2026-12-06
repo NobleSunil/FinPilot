@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import Q
 
 from accounts.models import FinancialProfile, User
@@ -79,6 +80,13 @@ class SettingsForm(forms.Form):
         decimal_places=2,
         min_value=Decimal("0.00"),
         label="Opening Balance (₹)",
+    )
+    emergency_months = forms.IntegerField(
+        min_value=1,
+        max_value=24,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
+        label="Emergency Fund Target (Months)",
+        help_text="Recommended range: 3–12 months of essential expenses.",
     )
 
     def __init__(self, *args, user=None, **kwargs):
