@@ -75,3 +75,12 @@ def scenarios(
         }
         for key, rate in rates.items()
     }
+
+
+def gain_pct(invested: Decimal | int | str, value: Decimal | int | str) -> Decimal:
+    """Return percentage gain or loss relative to invested capital."""
+    inv = _to_decimal(invested)
+    val = _to_decimal(value)
+    if inv <= ZERO:
+        return ZERO
+    return _round(((val - inv) / inv) * HUNDRED)

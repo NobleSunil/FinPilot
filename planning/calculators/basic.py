@@ -41,3 +41,11 @@ def monthly_equivalent(amount: Decimal | int | str, frequency: str) -> Decimal:
     if frequency not in divisors:
         raise ValueError(f"Unsupported frequency: {frequency}")
     return _round(amt / divisors[frequency])
+
+
+def mean_amount(values: list[Decimal | int | str]) -> Decimal:
+    """Return arithmetic mean of values rounded to 2 decimal places (0.00 if empty)."""
+    if not values:
+        return Decimal("0.00")
+    total = sum((_to_decimal(v) for v in values), Decimal("0.00"))
+    return _round(total / Decimal(len(values)))

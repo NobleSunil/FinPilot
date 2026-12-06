@@ -277,8 +277,9 @@ def apply_repayments(
     r = (_to_decimal(annual_rate_pct) / HUNDRED) / TWELVE
     interest_paid = ZERO
     principal_paid = ZERO
+    history: list[dict] = []
 
-    for _, raw_amount in sorted(repayments, key=lambda item: item[0]):
+    for rep_date, raw_amount in sorted(repayments, key=lambda item: item[0]):
         if outstanding <= ZERO:
             break
         amount = _round(_to_decimal(raw_amount))
@@ -294,9 +295,19 @@ def apply_repayments(
         outstanding = _round(outstanding - prin_part)
         interest_paid += int_part
         principal_paid += prin_part
+        history.append(
+            {
+                "date": rep_date,
+                "amount": amount,
+                "interest": int_part,
+                "principal": prin_part,
+                "outstanding": outstanding,
+            }
+        )
 
     return {
         "outstanding": _round(outstanding),
         "interest_paid": _round(interest_paid),
         "principal_paid": _round(principal_paid),
+        "history": history,
     }

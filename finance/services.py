@@ -1,14 +1,27 @@
 import calendar
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import QuerySet, Sum
+from django.db.models import Q, QuerySet, Sum
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from finance.models import Budget, Category, RecurringItem, Transaction
-from planning.calculators.basic import budget_utilisation, monthly_equivalent, savings_rate
+from finance.models import Budget, Category, Goal, Investment, Loan, RecurringItem, Transaction
+from planning.calculators.basic import (
+    budget_utilisation,
+    mean_amount,
+    monthly_equivalent,
+    savings_rate,
+)
+from planning.calculators.goals import (
+    emergency_coverage_months,
+    months_to_goal,
+    required_monthly,
+)
+from planning.calculators.growth import gain_pct
+from planning.calculators.loans import amortisation_schedule, apply_repayments
 
 DEFAULT_CATEGORIES = [
     ("Salary", Category.Kind.INCOME, False),
@@ -48,7 +61,9 @@ def filter_transactions(
     date_to: date | None = None,
 ) -> tuple[QuerySet[Transaction], dict[str, Decimal]]:
     """Return user's filtered transactions and filtered income/expense totals."""
-    qs = Transaction.objects.filter(user=user).select_related("category")
+    qs = Transaction.objects.filter(user=user).select_related(
+        "category", "loan", "goal", "investment"
+    )
     if q:
         qs = qs.filter(description__icontains=q.strip())
     if kind in {Transaction.Kind.INCOME, Transaction.Kind.EXPENSE, Transaction.Kind.TRANSFER}:
@@ -62,31 +77,15 @@ def filter_transactions(
 
     totals = qs.aggregate(
         income=Coalesce(
-            Sum("amount", filter=SumFilter.income()),
+            Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)),
             Decimal("0.00"),
         ),
         expense=Coalesce(
-            Sum("amount", filter=SumFilter.expense()),
+            Sum("amount", filter=Q(kind=Transaction.Kind.EXPENSE)),
             Decimal("0.00"),
         ),
     )
     return qs, totals
-
-
-class SumFilter:
-    """Small namespace for reusable conditional aggregation Q filters."""
-
-    @staticmethod
-    def income():
-        from django.db.models import Q
-
-        return Q(kind=Transaction.Kind.INCOME)
-
-    @staticmethod
-    def expense():
-        from django.db.models import Q
-
-        return Q(kind=Transaction.Kind.EXPENSE)
 
 
 def get_budget_summary(user, month_date: date) -> dict:
@@ -164,8 +163,197 @@ def _shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
     return total_months // 12, (total_months % 12) + 1
 
 
+def loan_status(loan: Loan) -> dict:
+    """Compute live loan outstanding, interest/principal paid, and remaining months."""
+    transfers = list(
+        Transaction.objects.filter(
+            user_id=loan.user_id,
+            kind=Transaction.Kind.TRANSFER,
+            loan=loan,
+        )
+        .order_by("date", "id")
+        .values_list("date", "amount")
+    )
+    applied = apply_repayments(loan.opening_outstanding, loan.annual_rate, transfers)
+    outstanding = applied["outstanding"]
+    sched = amortisation_schedule(outstanding, loan.annual_rate, loan.emi_amount)
+    remaining_months = sched["summary"]["months"] if sched["summary"]["paid_off"] else None
+    paid_pct = budget_utilisation(applied["principal_paid"], loan.opening_outstanding)
+
+    return {
+        "loan": loan,
+        "outstanding": outstanding,
+        "principal_paid": applied["principal_paid"],
+        "interest_paid": applied["interest_paid"],
+        "remaining_months": remaining_months,
+        "paid_off_in_schedule": sched["summary"]["paid_off"],
+        "is_closed": outstanding <= Decimal("0.00"),
+        "paid_pct": paid_pct,
+        "history": applied["history"],
+        "schedule": sched,
+    }
+
+
+def goal_status(goal: Goal, today: date | None = None) -> dict:
+    """Compute live saved amount, progress %, required monthly, and ETA months."""
+    today = today or timezone.localdate()
+    linked_total = (
+        Transaction.objects.filter(
+            user_id=goal.user_id,
+            kind=Transaction.Kind.TRANSFER,
+            goal=goal,
+        ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
+    )
+    saved = goal.initial_saved + linked_total
+    percent = budget_utilisation(saved, goal.target_amount)
+
+    req_monthly = None
+    if goal.target_date:
+        months_diff = (goal.target_date.year - today.year) * 12 + (
+            goal.target_date.month - today.month
+        )
+        months_until = max(1, months_diff)
+        req_monthly = required_monthly(goal.target_amount, saved, months_until)
+
+    recent_months = (
+        Transaction.objects.filter(
+            user_id=goal.user_id,
+            kind=Transaction.Kind.TRANSFER,
+            goal=goal,
+        )
+        .annotate(m=TruncMonth("date"))
+        .values("m")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+        .order_by("-m")[:3]
+    )
+    avg_contrib = mean_amount([row["total"] for row in recent_months])
+    eta_months = months_to_goal(goal.target_amount, saved, avg_contrib)
+
+    return {
+        "goal": goal,
+        "saved": saved,
+        "linked_transfers": linked_total,
+        "percent": percent,
+        "required_monthly": req_monthly,
+        "avg_recent_contribution": avg_contrib,
+        "months_to_goal": eta_months,
+    }
+
+
+def investment_status(investment: Investment) -> dict:
+    """Compute live invested capital, current valuation, and gain/loss metrics."""
+    linked_total = (
+        Transaction.objects.filter(
+            user_id=investment.user_id,
+            kind=Transaction.Kind.TRANSFER,
+            investment=investment,
+        ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
+    )
+    invested = investment.initial_invested + linked_total
+    value = investment.current_value if investment.current_value is not None else invested
+    gain_loss = value - invested
+    return {
+        "investment": investment,
+        "invested": invested,
+        "linked_transfers": linked_total,
+        "value": value,
+        "gain_loss": gain_loss,
+        "gain_loss_pct": gain_pct(invested, value),
+    }
+
+
+def avg_monthly_essential(user) -> Decimal:
+    """Average essential spending over the last 3 months with data; fallback to recurring."""
+    monthly_rows = list(
+        Transaction.objects.filter(
+            user=user,
+            kind=Transaction.Kind.EXPENSE,
+            category__is_essential=True,
+        )
+        .annotate(m=TruncMonth("date"))
+        .values("m")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+        .order_by("-m")[:3]
+    )
+    if monthly_rows:
+        return mean_amount([row["total"] for row in monthly_rows])
+
+    essential_recurring = RecurringItem.objects.filter(
+        user=user,
+        kind=RecurringItem.Kind.EXPENSE,
+        is_active=True,
+        category__is_essential=True,
+    )
+    return sum(
+        (monthly_equivalent(item.amount, item.frequency) for item in essential_recurring),
+        Decimal("0.00"),
+    )
+
+
+def _loan_interest_by_month(user) -> dict[tuple[int, int], Decimal]:
+    """Return { (year, month): total loan interest paid } across all user loans."""
+    by_month: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
+    for loan in Loan.objects.filter(user=user):
+        transfers = list(
+            Transaction.objects.filter(
+                user=user,
+                kind=Transaction.Kind.TRANSFER,
+                loan=loan,
+            )
+            .order_by("date", "id")
+            .values_list("date", "amount")
+        )
+        applied = apply_repayments(loan.opening_outstanding, loan.annual_rate, transfers)
+        for entry in applied["history"]:
+            key = (entry["date"].year, entry["date"].month)
+            by_month[key] += entry["interest"]
+    return by_month
+
+
+def avg_monthly_surplus(user) -> Decimal:
+    """Average monthly (income - expense - loan interest) over the last 3 active months."""
+    tx_rows = (
+        Transaction.objects.filter(
+            user=user,
+            kind__in=[Transaction.Kind.INCOME, Transaction.Kind.EXPENSE],
+        )
+        .annotate(m=TruncMonth("date"))
+        .values("m", "kind")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+    )
+    income_by_m: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
+    expense_by_m: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
+    for row in tx_rows:
+        key = (row["m"].year, row["m"].month)
+        if row["kind"] == Transaction.Kind.INCOME:
+            income_by_m[key] = row["total"]
+        else:
+            expense_by_m[key] = row["total"]
+
+    interest_by_m = _loan_interest_by_month(user)
+    all_months = sorted(
+        set(income_by_m.keys()) | set(expense_by_m.keys()) | set(interest_by_m.keys()),
+        reverse=True,
+    )[:3]
+
+    if not all_months:
+        return Decimal("0.00")
+
+    surpluses = [
+        income_by_m[m] - expense_by_m[m] - interest_by_m[m]
+        for m in all_months
+    ]
+    return mean_amount(surpluses)
+
+
 def get_dashboard_summary(user, today: date | None = None) -> dict:
-    """Aggregate current-month metrics, cash balance, and chart series for dashboard."""
+    """Aggregate current-month metrics, net worth, cash balance, and chart series.
+
+    Formulas:
+    - cash_balance = opening_balance + all income - all expense - all transfers
+    - savings_rate base spending = current month expenses + current month loan interest_paid
+    - net_worth = cash_balance + total_goal_saved + total_investment_value - total_loan_outstanding
+    """
     today = today or timezone.localdate()
     month_first = today.replace(day=1)
     profile, _ = FinancialProfile.objects.get_or_create(user=user)
@@ -176,13 +364,17 @@ def get_dashboard_summary(user, today: date | None = None) -> dict:
         date__month=today.month,
     )
     month_totals = month_txs.aggregate(
-        income=Coalesce(Sum("amount", filter=SumFilter.income()), Decimal("0.00")),
-        expense=Coalesce(Sum("amount", filter=SumFilter.expense()), Decimal("0.00")),
+        income=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)), Decimal("0.00")),
+        expense=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.EXPENSE)), Decimal("0.00")),
     )
     month_income = month_totals["income"]
     month_expense = month_totals["expense"]
-    surplus = month_income - month_expense
-    month_savings_rate = savings_rate(month_income, month_expense)
+
+    interest_by_m = _loan_interest_by_month(user)
+    month_interest = interest_by_m.get((today.year, today.month), Decimal("0.00"))
+    month_spending = month_expense + month_interest
+    surplus = month_income - month_spending
+    month_savings_rate = savings_rate(month_income, month_spending)
 
     essential_spending = month_txs.filter(
         kind=Transaction.Kind.EXPENSE,
@@ -190,10 +382,48 @@ def get_dashboard_summary(user, today: date | None = None) -> dict:
     ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
 
     all_totals = Transaction.objects.filter(user=user).aggregate(
-        income=Coalesce(Sum("amount", filter=SumFilter.income()), Decimal("0.00")),
-        expense=Coalesce(Sum("amount", filter=SumFilter.expense()), Decimal("0.00")),
+        income=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)), Decimal("0.00")),
+        expense=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.EXPENSE)), Decimal("0.00")),
+        transfers=Coalesce(
+            Sum("amount", filter=Q(kind=Transaction.Kind.TRANSFER)),
+            Decimal("0.00"),
+        ),
     )
-    cash_balance = profile.opening_balance + all_totals["income"] - all_totals["expense"]
+    cash_balance = (
+        profile.opening_balance
+        + all_totals["income"]
+        - all_totals["expense"]
+        - all_totals["transfers"]
+    )
+
+    total_loan_outstanding = sum(
+        (loan_status(loan)["outstanding"] for loan in Loan.objects.filter(user=user)),
+        Decimal("0.00"),
+    )
+    total_goal_saved = sum(
+        (goal_status(goal, today=today)["saved"] for goal in Goal.objects.filter(user=user)),
+        Decimal("0.00"),
+    )
+    total_investment_value = sum(
+        (investment_status(inv)["value"] for inv in Investment.objects.filter(user=user)),
+        Decimal("0.00"),
+    )
+    net_worth = (
+        cash_balance + total_goal_saved + total_investment_value - total_loan_outstanding
+    )
+
+    emergency_goal = Goal.objects.filter(
+        user=user,
+        goal_type=Goal.GoalType.EMERGENCY,
+        is_active=True,
+    ).first()
+    emergency_saved = (
+        goal_status(emergency_goal, today=today)["saved"]
+        if emergency_goal
+        else Decimal("0.00")
+    )
+    avg_essential = avg_monthly_essential(user)
+    emergency_coverage = emergency_coverage_months(emergency_saved, avg_essential)
 
     budget_summary = get_budget_summary(user, month_first)
 
@@ -252,6 +482,7 @@ def get_dashboard_summary(user, today: date | None = None) -> dict:
         "month_label": month_first.strftime("%B %Y"),
         "income": month_income,
         "expense": month_expense,
+        "loan_interest_paid": month_interest,
         "surplus": surplus,
         "savings_rate": month_savings_rate,
         "cash_balance": cash_balance,
@@ -259,6 +490,12 @@ def get_dashboard_summary(user, today: date | None = None) -> dict:
         "overall_budget_utilisation": budget_summary["total_utilisation"],
         "has_budgets": bool(budget_summary["rows"]),
         "has_transactions": has_transactions,
+        "total_debt_outstanding": total_loan_outstanding,
+        "total_goal_saved": total_goal_saved,
+        "total_investment_value": total_investment_value,
+        "net_worth": net_worth,
+        "emergency_coverage": emergency_coverage,
+        "emergency_target_months": profile.emergency_months,
         "expense_by_category": expense_by_category,
         "six_month_series": six_month_series,
     }
