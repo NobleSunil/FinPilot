@@ -3,7 +3,7 @@
 <div class="fp-card fp-fade-in overflow-hidden">
   <div class="overflow-x-auto">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500">
+      <thead class="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
         <tr>
           <th class="px-4 py-3.5 font-semibold">Date</th>
           <th class="px-4 py-3.5 font-semibold">Category / Target</th>
@@ -13,11 +13,11 @@
           <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100">
+      <tbody class="divide-y divide-stone-100">
         {% for tx in page_obj.object_list %}
         <tr class="fp-table-row">
-          <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ tx.date|date:"d M Y" }}</td>
-          <td class="px-4 py-3 font-medium text-slate-900">
+          <td class="px-4 py-3 whitespace-nowrap text-stone-600">{{ tx.date|date:"d M Y" }}</td>
+          <td class="px-4 py-3 font-medium text-stone-900">
             {% if tx.category %}
               {{ tx.category.name }}
             {% elif tx.loan %}
@@ -30,17 +30,17 @@
               Transfer
             {% endif %}
           </td>
-          <td class="px-4 py-3 text-slate-600">{{ tx.description|default:"—" }}</td>
+          <td class="px-4 py-3 text-stone-600">{{ tx.description|default:"—" }}</td>
           <td class="px-4 py-3">
-            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60{% elif tx.kind == 'expense' %}bg-slate-100 text-slate-700{% else %}bg-blue-50 text-blue-700 ring-1 ring-blue-200/60{% endif %}">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-[#DCFCE7] text-[#14532D]{% elif tx.kind == 'expense' %}bg-stone-100 text-stone-700{% else %}bg-amber-50 text-amber-800{% endif %}">
               {{ tx.get_kind_display }}
             </span>
           </td>
-          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#059669]{% elif tx.kind == 'expense' %}text-slate-900{% else %}text-blue-600{% endif %}">
+          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#15803D]{% elif tx.kind == 'expense' %}text-stone-900{% else %}text-amber-700{% endif %}">
             {% if tx.kind == 'income' %}+{% elif tx.kind == 'expense' %}-{% endif %}{{ tx.amount|inr }}
           </td>
           <td class="px-4 py-3 text-right whitespace-nowrap space-x-3 fp-row-actions">
-            <a href="{% url 'transaction_edit' tx.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
+            <a href="{% url 'transaction_edit' tx.pk %}" class="text-stone-600 hover:text-[#14532D] font-medium">Edit</a>
             <button
               type="button"
               data-confirm-delete
@@ -52,12 +52,12 @@
         </tr>
         {% endfor %}
       </tbody>
-      <tfoot class="bg-slate-50/80 border-t border-slate-200/80 text-xs font-semibold text-slate-700 tabular-nums">
+      <tfoot class="bg-stone-50 border-t border-stone-200 text-xs font-semibold text-stone-700 tabular-nums">
         <tr>
           <td colspan="4" class="px-4 py-3.5">Filtered Totals</td>
           <td colspan="2" class="px-4 py-3.5 text-right space-x-4 whitespace-nowrap">
-            <span class="text-[#059669]">Income: {{ totals.income|inr }}</span>
-            <span class="text-slate-900">Expense: {{ totals.expense|inr }}</span>
+            <span class="text-[#15803D]">Income: {{ totals.income|inr }}</span>
+            <span class="text-stone-900">Expense: {{ totals.expense|inr }}</span>
           </td>
         </tr>
       </tfoot>
@@ -65,7 +65,7 @@
   </div>
 
   {% if page_obj.paginator.num_pages > 1 %}
-  <div class="px-4 py-3 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
+  <div class="px-4 py-3 border-t border-stone-200 flex items-center justify-between text-xs text-stone-600">
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     <div class="flex gap-2">
       {% if page_obj.has_previous %}
@@ -74,7 +74,7 @@
         hx-get="{% url 'transaction_list' %}?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}"
         hx-target="#transactions-table-container"
         hx-push-url="true"
-        class="fp-btn-secondary px-3 py-1.5 rounded-lg border border-slate-300 bg-white"
+        class="fp-btn-secondary px-3 py-1.5 rounded-lg border border-stone-300 bg-white"
       >Previous</a>
       {% endif %}
       {% if page_obj.has_next %}
@@ -83,7 +83,7 @@
         hx-get="{% url 'transaction_list' %}?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}"
         hx-target="#transactions-table-container"
         hx-push-url="true"
-        class="fp-btn-secondary px-3 py-1.5 rounded-lg border border-slate-300 bg-white"
+        class="fp-btn-secondary px-3 py-1.5 rounded-lg border border-stone-300 bg-white"
       >Next</a>
       {% endif %}
     </div>

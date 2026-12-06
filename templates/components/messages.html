@@ -1,7 +1,7 @@
 {% if messages %}
 <div class="space-y-2.5 mb-5">
   {% for message in messages %}
-  <div data-alert-box class="fp-fade-in flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border shadow-xs {% if message.tags == 'error' %}bg-rose-50/90 border-rose-200 text-rose-800{% elif message.tags == 'warning' %}bg-amber-50/90 border-amber-200 text-amber-800{% else %}bg-emerald-50/90 border-emerald-200 text-emerald-900{% endif %}">
+  <div data-alert-box class="fp-fade-in flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border shadow-sm {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'warning' %}bg-amber-50 border-amber-200 text-amber-900{% else %}bg-[#DCFCE7] border-emerald-200 text-[#14532D]{% endif %}">
     <div class="flex items-center gap-2.5">
       <i data-lucide="{% if message.tags == 'error' %}alert-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}check-circle-2{% endif %}" class="w-4 h-4 shrink-0"></i>
       <span>{{ message }}</span>

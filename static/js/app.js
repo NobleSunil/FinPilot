@@ -13,26 +13,31 @@ document.addEventListener("DOMContentLoaded", () => {
     window.lucide.createIcons();
   }
 
-  const sidebar = document.getElementById("sidebar");
-  const backdrop = document.getElementById("sidebar-backdrop");
-  const toggleBtn = document.getElementById("sidebar-toggle");
-  const closeBtn = document.getElementById("sidebar-close");
+  const mobileMenu = document.getElementById("mobile-nav-drawer");
+  const mobileToggle = document.getElementById("mobile-nav-toggle");
 
-  const openSidebar = () => {
-    if (!sidebar) return;
-    sidebar.classList.remove("-translate-x-full");
-    if (backdrop) backdrop.classList.remove("hidden");
-  };
+  if (mobileToggle && mobileMenu) {
+    mobileToggle.addEventListener("click", () => {
+      const hidden = mobileMenu.classList.toggle("hidden");
+      mobileToggle.setAttribute("aria-expanded", hidden ? "false" : "true");
+    });
+  }
 
-  const closeSidebar = () => {
-    if (!sidebar) return;
-    sidebar.classList.add("-translate-x-full");
-    if (backdrop) backdrop.classList.add("hidden");
-  };
-
-  if (toggleBtn) toggleBtn.addEventListener("click", openSidebar);
-  if (closeBtn) closeBtn.addEventListener("click", closeSidebar);
-  if (backdrop) backdrop.addEventListener("click", closeSidebar);
+  const userMenuBtn = document.getElementById("user-menu-toggle");
+  const userMenuPanel = document.getElementById("user-menu-panel");
+  if (userMenuBtn && userMenuPanel) {
+    userMenuBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const hidden = userMenuPanel.classList.toggle("hidden");
+      userMenuBtn.setAttribute("aria-expanded", hidden ? "false" : "true");
+    });
+    document.addEventListener("click", (event) => {
+      if (!userMenuPanel.classList.contains("hidden") && !userMenuPanel.contains(event.target)) {
+        userMenuPanel.classList.add("hidden");
+        userMenuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
 
   const dialog = document.getElementById("confirm-delete-dialog");
   const deleteForm = document.getElementById("confirm-delete-form");
@@ -113,7 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (window.Chart) {
     window.Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-    window.Chart.defaults.color = "#64748B";
+    window.Chart.defaults.color = "#78716C";
 
     const expenseEl = document.getElementById("expense-doughnut");
     const expenseDataEl = document.getElementById("expense-chart-data");
@@ -128,14 +133,14 @@ document.addEventListener("DOMContentLoaded", () => {
               {
                 data: data.values,
                 backgroundColor: [
-                  "#0B1F3A",
-                  "#10B981",
-                  "#2563EB",
-                  "#F59E0B",
-                  "#8B5CF6",
-                  "#EC4899",
-                  "#14B8A6",
-                  "#64748B",
+                  "#14532D",
+                  "#15803D",
+                  "#D97706",
+                  "#0D9488",
+                  "#44403C",
+                  "#CA8A04",
+                  "#65A30D",
+                  "#78716C",
                 ],
                 hoverOffset: 8,
                 borderWidth: 3,
@@ -153,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 labels: { boxWidth: 10, padding: 14, usePointStyle: true },
               },
               tooltip: {
-                backgroundColor: "#0B1F3A",
+                backgroundColor: "#14532D",
                 padding: 10,
                 cornerRadius: 8,
                 callbacks: {
@@ -178,16 +183,16 @@ document.addEventListener("DOMContentLoaded", () => {
             {
               label: "Income",
               data: data.income,
-              backgroundColor: "#10B981",
-              hoverBackgroundColor: "#059669",
+              backgroundColor: "#15803D",
+              hoverBackgroundColor: "#166534",
               borderRadius: 6,
               borderSkipped: false,
             },
             {
               label: "Expense",
               data: data.expense,
-              backgroundColor: "#0B1F3A",
-              hoverBackgroundColor: "#132D52",
+              backgroundColor: "#D97706",
+              hoverBackgroundColor: "#B45309",
               borderRadius: 6,
               borderSkipped: false,
             },
@@ -200,7 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
             x: { grid: { display: false } },
             y: {
               beginAtZero: true,
-              grid: { color: "rgba(15, 23, 42, 0.06)" },
+              grid: { color: "rgba(28, 25, 23, 0.06)" },
               ticks: { callback: (val) => formatInrTooltip(val) },
             },
           },
@@ -210,7 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
               labels: { boxWidth: 10, padding: 14, usePointStyle: true },
             },
             tooltip: {
-              backgroundColor: "#0B1F3A",
+              backgroundColor: "#14532D",
               padding: 10,
               cornerRadius: 8,
               callbacks: {
@@ -257,8 +262,8 @@ function renderInvestmentProjectionChart() {
         {
           label: "Conservative",
           data: data.conservative,
-          borderColor: "#64748B",
-          backgroundColor: "rgba(100, 116, 139, 0.08)",
+          borderColor: "#78716C",
+          backgroundColor: "rgba(120, 113, 108, 0.08)",
           borderWidth: 2,
           pointRadius: 2.5,
           tension: 0.3,
@@ -266,8 +271,8 @@ function renderInvestmentProjectionChart() {
         {
           label: "Moderate",
           data: data.moderate,
-          borderColor: "#0B1F3A",
-          backgroundColor: "rgba(11, 31, 58, 0.08)",
+          borderColor: "#D97706",
+          backgroundColor: "rgba(217, 119, 6, 0.08)",
           borderWidth: 2.5,
           pointRadius: 3,
           tension: 0.3,
@@ -275,8 +280,8 @@ function renderInvestmentProjectionChart() {
         {
           label: "Optimistic",
           data: data.optimistic,
-          borderColor: "#10B981",
-          backgroundColor: "rgba(16, 185, 129, 0.14)",
+          borderColor: "#15803D",
+          backgroundColor: "rgba(21, 128, 61, 0.14)",
           borderWidth: 2.5,
           fill: true,
           pointRadius: 3,
@@ -293,7 +298,7 @@ function renderInvestmentProjectionChart() {
           labels: { boxWidth: 10, padding: 12, usePointStyle: true },
         },
         tooltip: {
-          backgroundColor: "#0B1F3A",
+          backgroundColor: "#14532D",
           padding: 10,
           cornerRadius: 8,
           callbacks: {
@@ -305,7 +310,7 @@ function renderInvestmentProjectionChart() {
         x: { grid: { display: false } },
         y: {
           beginAtZero: true,
-          grid: { color: "rgba(15, 23, 42, 0.06)" },
+          grid: { color: "rgba(28, 25, 23, 0.06)" },
           ticks: { callback: (val) => formatInrTooltip(val) },
         },
       },

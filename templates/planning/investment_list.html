@@ -3,20 +3,20 @@
 {% block title %}Investments — FinPilot{% endblock %}
 {% block page_title %}Investments{% endblock %}
 {% block header_actions %}
-<a href="{% url 'investment_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-white text-sm font-medium">
+<a href="{% url 'investment_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-medium">
   <i data-lucide="plus" class="w-4 h-4"></i>
   <span>Add Investment</span>
 </a>
 {% endblock %}
 {% block content %}
 {{ expected_returns|json_script:"expected-returns-data" }}
-<p class="text-xs text-slate-500 mb-4">Track portfolio holdings, record SIP/lump-sum transfers, and simulate 3-scenario long-term growth.</p>
+<p class="text-xs text-stone-500 mb-4">Track portfolio holdings, record SIP/lump-sum transfers, and simulate 3-scenario long-term growth.</p>
 
 <div class="grid sm:grid-cols-3 gap-4 mb-6">
-  {% include "components/summary_card.html" with label="Total Invested" value=total_invested|inr icon="wallet" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Principal contributed" %}
-  {% include "components/summary_card.html" with label="Current Value" value=total_value|inr icon="trending-up" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#059669]" subtext="Latest portfolio valuation" %}
+  {% include "components/summary_card.html" with label="Total Invested" value=total_invested|inr icon="wallet" icon_bg="bg-stone-100 text-stone-800" subtext="Principal contributed" %}
+  {% include "components/summary_card.html" with label="Current Value" value=total_value|inr icon="trending-up" icon_bg="bg-[#DCFCE7] text-[#15803D]" value_class="text-[#15803D]" subtext="Latest portfolio valuation" %}
   {% with gain_str=total_gain_loss_pct|stringformat:"s"|add:"%" %}
-    {% include "components/summary_card.html" with label="Overall Gain / Loss" value=total_gain_loss|inr icon="percent" icon_bg="bg-slate-100 text-slate-700" subtext=gain_str %}
+    {% include "components/summary_card.html" with label="Overall Gain / Loss" value=total_gain_loss|inr icon="percent" icon_bg="bg-amber-50 text-[#D97706]" subtext=gain_str %}
   {% endwith %}
 </div>
 
@@ -24,7 +24,7 @@
 <div class="fp-card overflow-hidden mb-6">
   <div class="overflow-x-auto">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500">
+      <thead class="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-500">
         <tr>
           <th class="px-4 py-3.5 font-semibold">Name</th>
           <th class="px-4 py-3.5 font-semibold">Category</th>
@@ -34,23 +34,23 @@
           <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100">
+      <tbody class="divide-y divide-stone-100">
         {% for row in rows %}
         <tr class="fp-table-row">
-          <td class="px-4 py-3 font-medium text-slate-900">
-            <a href="{% url 'investment_detail' row.investment.pk %}" class="hover:text-[#10B981] transition-colors">{{ row.investment.name }}</a>
+          <td class="px-4 py-3 font-medium text-stone-900">
+            <a href="{% url 'investment_detail' row.investment.pk %}" class="hover:text-[#15803D] transition-colors">{{ row.investment.name }}</a>
           </td>
           <td class="px-4 py-3">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ row.investment.category }}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-700">{{ row.investment.category }}</span>
           </td>
-          <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ row.invested|inr }}</td>
-          <td class="px-4 py-3 text-right tabular-nums font-medium text-slate-900">{{ row.value|inr }}</td>
-          <td class="px-4 py-3 text-right tabular-nums font-semibold {% if row.gain_loss_pct >= 0 %}text-[#059669]{% else %}text-rose-600{% endif %}">
+          <td class="px-4 py-3 text-right tabular-nums text-stone-700">{{ row.invested|inr }}</td>
+          <td class="px-4 py-3 text-right tabular-nums font-medium text-stone-900">{{ row.value|inr }}</td>
+          <td class="px-4 py-3 text-right tabular-nums font-semibold {% if row.gain_loss_pct >= 0 %}text-[#15803D]{% else %}text-rose-600{% endif %}">
             {{ row.gain_loss_pct }}%
           </td>
           <td class="px-4 py-3 text-right whitespace-nowrap space-x-3 fp-row-actions">
-            <a href="{% url 'investment_detail' row.investment.pk %}" class="text-[#0B1F3A] hover:text-[#10B981] font-medium">Manage</a>
-            <a href="{% url 'investment_edit' row.investment.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
+            <a href="{% url 'investment_detail' row.investment.pk %}" class="text-[#14532D] hover:text-[#15803D] font-medium">Manage</a>
+            <a href="{% url 'investment_edit' row.investment.pk %}" class="text-stone-600 hover:text-stone-900 font-medium">Edit</a>
             <button
               type="button"
               data-confirm-delete
@@ -62,7 +62,7 @@
         </tr>
         {% endfor %}
       </tbody>
-      <tfoot class="bg-slate-50/80 border-t border-slate-200/80 text-xs font-semibold text-slate-800 tabular-nums">
+      <tfoot class="bg-stone-50 border-t border-stone-200 text-xs font-semibold text-stone-800 tabular-nums">
         <tr>
           <td colspan="2" class="px-4 py-3.5">Portfolio Totals</td>
           <td class="px-4 py-3.5 text-right">{{ total_invested|inr }}</td>
@@ -83,8 +83,8 @@
 <div class="fp-card p-6 mb-6">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
     <div>
-      <h2 class="text-base font-semibold text-slate-900">SIP Projection &amp; 3-Scenario Calculator</h2>
-      <p class="text-xs text-slate-500">Illustrative monthly compounding projection. Returns are editable assumptions, never guaranteed.</p>
+      <h2 class="text-base font-semibold text-stone-900">SIP Projection &amp; 3-Scenario Calculator</h2>
+      <p class="text-xs text-stone-500">Illustrative monthly compounding projection. Returns are editable assumptions, never guaranteed.</p>
     </div>
   </div>
 
@@ -95,24 +95,24 @@
     class="grid sm:grid-cols-4 gap-3 mb-6"
   >
     <div>
-      <label for="proj-category" class="block text-xs font-medium text-slate-600 mb-1">Category Preset</label>
-      <select id="proj-category" name="category" class="w-full rounded-xl border border-slate-300/90 px-3 py-2 text-sm bg-white">
+      <label for="proj-category" class="block text-xs font-medium text-stone-600 mb-1">Category Preset</label>
+      <select id="proj-category" name="category" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white">
         {% for code, label in category_choices %}
         <option value="{{ code }}" {% if code == "INDEX" %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div>
-      <label class="block text-xs font-medium text-slate-600 mb-1">Monthly Amount (₹)</label>
-      <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-slate-300/90 px-3 py-2 text-sm">
+      <label class="block text-xs font-medium text-stone-600 mb-1">Monthly Amount (₹)</label>
+      <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm">
     </div>
     <div>
-      <label class="block text-xs font-medium text-slate-600 mb-1">Years</label>
-      <input type="number" min="1" max="50" name="years" value="10" class="w-full rounded-xl border border-slate-300/90 px-3 py-2 text-sm">
+      <label class="block text-xs font-medium text-stone-600 mb-1">Years</label>
+      <input type="number" min="1" max="50" name="years" value="10" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm">
     </div>
     <div>
-      <label for="proj-rate" class="block text-xs font-medium text-slate-600 mb-1">Expected Return (% p.a.)</label>
-      <input id="proj-rate" type="number" step="0.1" min="0" max="100" name="expected_return_pct" value="{{ projection.rate_pct }}" class="w-full rounded-xl border border-slate-300/90 px-3 py-2 text-sm">
+      <label for="proj-rate" class="block text-xs font-medium text-stone-600 mb-1">Expected Return (% p.a.)</label>
+      <input id="proj-rate" type="number" step="0.1" min="0" max="100" name="expected_return_pct" value="{{ projection.rate_pct }}" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm">
     </div>
   </form>
 
@@ -123,21 +123,21 @@
 
 <div>
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-    <h2 class="text-base font-semibold text-slate-900">Investment Category Guide</h2>
-    <span class="text-xs text-slate-500">Illustrative only. Not financial advice. Returns are not guaranteed.</span>
+    <h2 class="text-base font-semibold text-stone-900">Investment Category Guide</h2>
+    <span class="text-xs text-stone-500">Illustrative only. Not financial advice. Returns are not guaranteed.</span>
   </div>
   <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
     {% for card in guide_cards %}
     <div class="fp-card fp-card-interactive p-5">
       <div class="flex items-center justify-between mb-2">
-        <h3 class="text-sm font-semibold text-slate-900">{{ card.label }}</h3>
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60">~{{ card.default_return }}%</span>
+        <h3 class="text-sm font-semibold text-stone-900">{{ card.label }}</h3>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#DCFCE7] text-[#14532D]">~{{ card.default_return }}%</span>
       </div>
-      <p class="text-xs text-slate-600 mb-3 leading-relaxed">{{ card.description }}</p>
-      <dl class="space-y-1.5 text-xs text-slate-500 pt-2 border-t border-slate-100">
-        <div class="flex justify-between"><dt>Risk</dt><dd class="font-medium text-slate-700">{{ card.risk }}</dd></div>
-        <div class="flex justify-between"><dt>Liquidity</dt><dd class="font-medium text-slate-700">{{ card.liquidity }}</dd></div>
-        <div class="flex justify-between"><dt>Typical Horizon</dt><dd class="font-medium text-slate-700">{{ card.horizon }}</dd></div>
+      <p class="text-xs text-stone-600 mb-3 leading-relaxed">{{ card.description }}</p>
+      <dl class="space-y-1.5 text-xs text-stone-500 pt-2 border-t border-stone-100">
+        <div class="flex justify-between"><dt>Risk</dt><dd class="font-medium text-stone-700">{{ card.risk }}</dd></div>
+        <div class="flex justify-between"><dt>Liquidity</dt><dd class="font-medium text-stone-700">{{ card.liquidity }}</dd></div>
+        <div class="flex justify-between"><dt>Typical Horizon</dt><dd class="font-medium text-stone-700">{{ card.horizon }}</dd></div>
       </dl>
     </div>
     {% endfor %}

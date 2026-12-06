@@ -1,118 +1,146 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="min-h-screen flex">
-  <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
-
-  <aside id="sidebar" class="fp-sidebar fixed inset-y-0 left-0 z-40 w-64 text-slate-200 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200">
-    <div class="h-16 px-6 flex items-center justify-between border-b border-white/10">
-      <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 font-semibold text-white text-lg tracking-tight group">
-        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center text-white shadow-md shadow-emerald-500/30 transition-transform duration-200 group-hover:scale-105">
+<div class="min-h-screen flex flex-col">
+  <header class="fp-topbar sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 font-bold text-stone-900 text-lg tracking-tight group shrink-0">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#15803D] to-[#14532D] flex items-center justify-center text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
           <i data-lucide="compass" class="w-4 h-4"></i>
         </span>
-        <span>FinPilot</span>
+        <span class="fp-display">FinPilot</span>
       </a>
-      <button id="sidebar-close" type="button" class="lg:hidden text-slate-300 hover:text-white" aria-label="Close sidebar">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
 
-    <nav class="flex-1 px-3 py-5 space-y-6 overflow-y-auto text-sm">
-      <div>
-        <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Overview</p>
-        <a href="{% url 'dashboard' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if request.resolver_match.url_name == 'dashboard' %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-          <i data-lucide="layout-dashboard" class="w-4 h-4 {% if request.resolver_match.url_name == 'dashboard' %}text-[#34D399]{% endif %}"></i>
-          <span>Dashboard</span>
+      <nav aria-label="Primary" class="hidden lg:flex items-center fp-pill-tray text-[13px] font-medium text-stone-600">
+        <a href="{% url 'dashboard' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if request.resolver_match.url_name == 'dashboard' %}fp-pill-link-active{% endif %}">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          <span>Overview</span>
         </a>
-      </div>
+        <a href="{% url 'transaction_list' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if 'transaction' in request.resolver_match.url_name %}fp-pill-link-active{% endif %}">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+          <span>Transactions</span>
+        </a>
+        <a href="{% url 'budget_list' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if 'budget' in request.resolver_match.url_name %}fp-pill-link-active{% endif %}">
+          <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+          <span>Budgets</span>
+        </a>
+        <a href="{% url 'recurring_list' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if 'recurring' in request.resolver_match.url_name %}fp-pill-link-active{% endif %}">
+          <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+          <span>Recurring</span>
+        </a>
+        <a href="{% url 'debt_list' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}fp-pill-link-active{% endif %}">
+          <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+          <span>Debt</span>
+        </a>
+        <a href="{% url 'goal_list' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if 'goal' in request.resolver_match.url_name %}fp-pill-link-active{% endif %}">
+          <i data-lucide="target" class="w-3.5 h-3.5"></i>
+          <span>Goals</span>
+        </a>
+        <a href="{% url 'investment_list' %}" class="fp-pill-link px-3.5 py-1.5 flex items-center gap-1.5 {% if 'investment' in request.resolver_match.url_name %}fp-pill-link-active{% endif %}">
+          <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+          <span>Investments</span>
+        </a>
+      </nav>
 
-      <div>
-        <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Manage</p>
-        <div class="space-y-1">
-          <a href="{% url 'transaction_list' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if 'transaction' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="arrow-left-right" class="w-4 h-4 {% if 'transaction' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Transactions</span>
-          </a>
-          <a href="{% url 'budget_list' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if 'budget' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="wallet" class="w-4 h-4 {% if 'budget' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Budgets</span>
-          </a>
-          <a href="{% url 'recurring_list' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if 'recurring' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="repeat" class="w-4 h-4 {% if 'recurring' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Recurring</span>
-          </a>
-          <a href="{% url 'debt_list' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="credit-card" class="w-4 h-4 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Debt</span>
-          </a>
-          <a href="{% url 'goal_list' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if 'goal' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="target" class="w-4 h-4 {% if 'goal' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Goals &amp; Savings</span>
-          </a>
-          <a href="{% url 'investment_list' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if 'investment' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="trending-up" class="w-4 h-4 {% if 'investment' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Investments</span>
-          </a>
-          <a href="{% url 'settings' %}" class="fp-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}fp-nav-link-active text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="settings" class="w-4 h-4 {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}text-[#34D399]{% endif %}"></i>
-            <span>Settings</span>
-          </a>
+      <div class="flex items-center gap-2.5">
+        <div class="relative">
+          <button
+            id="user-menu-toggle"
+            type="button"
+            aria-expanded="false"
+            class="fp-btn-secondary flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full border border-stone-200 bg-white text-sm text-stone-700 hover:bg-stone-50"
+          >
+            <span class="w-7 h-7 rounded-full bg-gradient-to-br from-[#14532D] to-[#15803D] text-white text-xs font-bold flex items-center justify-center uppercase">
+              {{ request.user.first_name|default:request.user.username|slice:":1" }}
+            </span>
+            <span class="hidden sm:inline font-medium">{{ request.user.first_name|default:request.user.username }}</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-stone-400"></i>
+          </button>
+
+          <div
+            id="user-menu-panel"
+            class="hidden absolute right-0 mt-2 w-56 fp-card p-1.5 z-40 fp-fade-in"
+          >
+            <div class="px-3 py-2 border-b border-stone-100 mb-1">
+              <p class="text-xs font-semibold text-stone-900">{{ request.user.first_name|default:request.user.username }}</p>
+              <p class="text-[11px] text-stone-500 truncate">{{ request.user.email }}</p>
+            </div>
+            <a href="{% url 'settings' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-stone-700 hover:bg-stone-100 transition-colors">
+              <i data-lucide="settings" class="w-4 h-4 text-stone-500"></i>
+              <span>Settings</span>
+            </a>
+            <a href="{% url 'category_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-stone-700 hover:bg-stone-100 transition-colors">
+              <i data-lucide="tags" class="w-4 h-4 text-stone-500"></i>
+              <span>Categories</span>
+            </a>
+            <a href="{% url 'password_change' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-stone-700 hover:bg-stone-100 transition-colors">
+              <i data-lucide="key-round" class="w-4 h-4 text-stone-500"></i>
+              <span>Change Password</span>
+            </a>
+            <div class="my-1 border-t border-stone-100 px-3 py-1.5">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Next in Phase 2B</p>
+              <p class="text-[11px] text-stone-500 mt-0.5">Salary Allocation · Forecasting · Insights</p>
+            </div>
+            <form method="post" action="{% url 'logout' %}" class="border-t border-stone-100 pt-1">
+              {% csrf_token %}
+              <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-rose-600 hover:bg-rose-50 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Sign Out</span>
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
 
-      <div>
-        <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">Coming in Phase 2</p>
-        <ul class="space-y-1 text-slate-500 select-none text-xs">
-          <li class="flex items-center justify-between px-3 py-1.5 opacity-60 cursor-not-allowed">
-            <span class="flex items-center gap-3"><i data-lucide="pie-chart" class="w-4 h-4"></i><span>Salary Allocation</span></span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400">Soon</span>
-          </li>
-          <li class="flex items-center justify-between px-3 py-1.5 opacity-60 cursor-not-allowed">
-            <span class="flex items-center gap-3"><i data-lucide="activity" class="w-4 h-4"></i><span>Forecasting</span></span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400">Soon</span>
-          </li>
-          <li class="flex items-center justify-between px-3 py-1.5 opacity-60 cursor-not-allowed">
-            <span class="flex items-center gap-3"><i data-lucide="sparkles" class="w-4 h-4"></i><span>Insights</span></span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400">Soon</span>
-          </li>
-        </ul>
-      </div>
-    </nav>
-
-    <div class="p-3 border-t border-white/10">
-      <form method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit" class="fp-nav-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/10 hover:text-white">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
-          <span>Sign Out</span>
-        </button>
-      </form>
-    </div>
-  </aside>
-
-  <div class="flex-1 flex flex-col min-w-0">
-    <header class="sticky top-0 z-20 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/75 px-4 sm:px-6 flex items-center justify-between">
-      <div class="flex items-center gap-3 min-w-0">
-        <button id="sidebar-toggle" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Open sidebar">
+        <button
+          id="mobile-nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+          class="lg:hidden p-2 rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+        >
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
-        <h1 class="text-lg font-bold text-slate-900 tracking-tight truncate">{% block page_title %}FinPilot{% endblock %}</h1>
       </div>
-      <div class="flex items-center gap-2.5 text-sm text-slate-600">
-        {% block header_actions %}{% endblock %}
-        <a href="{% url 'settings' %}" class="hidden sm:flex items-center gap-2 pl-3 ml-1 border-l border-slate-200/80 hover:opacity-85 transition-opacity">
-          <span class="w-8 h-8 rounded-full bg-gradient-to-br from-[#0B1F3A] to-[#1B3D6E] text-white text-xs font-semibold flex items-center justify-center uppercase shadow-sm">
-            {{ request.user.first_name|default:request.user.username|slice:":1" }}
-          </span>
-          <span class="font-medium text-slate-700">{{ request.user.first_name|default:request.user.username }}</span>
-        </a>
-      </div>
-    </header>
+    </div>
 
-    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto fp-fade-in">
-      {% include "components/messages.html" %}
-      {% block content %}{% endblock %}
-    </main>
-  </div>
+    <div id="mobile-nav-drawer" class="hidden lg:hidden border-t border-stone-200 bg-white/95 px-4 py-3 space-y-1 text-sm">
+      <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if request.resolver_match.url_name == 'dashboard' %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Overview</span>
+      </a>
+      <a href="{% url 'transaction_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if 'transaction' in request.resolver_match.url_name %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Transactions</span>
+      </a>
+      <a href="{% url 'budget_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if 'budget' in request.resolver_match.url_name %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="wallet" class="w-4 h-4"></i><span>Budgets</span>
+      </a>
+      <a href="{% url 'recurring_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if 'recurring' in request.resolver_match.url_name %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="repeat" class="w-4 h-4"></i><span>Recurring</span>
+      </a>
+      <a href="{% url 'debt_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="credit-card" class="w-4 h-4"></i><span>Debt</span>
+      </a>
+      <a href="{% url 'goal_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if 'goal' in request.resolver_match.url_name %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="target" class="w-4 h-4"></i><span>Goals &amp; Savings</span>
+      </a>
+      <a href="{% url 'investment_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if 'investment' in request.resolver_match.url_name %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="trending-up" class="w-4 h-4"></i><span>Investments</span>
+      </a>
+      <a href="{% url 'settings' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl {% if request.resolver_match.url_name == 'settings' %}bg-[#DCFCE7] text-[#14532D] font-semibold{% else %}text-stone-700{% endif %}">
+        <i data-lucide="settings" class="w-4 h-4"></i><span>Settings</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 px-4 sm:px-6 py-6 sm:py-8 max-w-7xl w-full mx-auto fp-fade-in">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl font-bold text-stone-900 tracking-tight">{% block page_title %}FinPilot{% endblock %}</h1>
+      <div class="flex flex-wrap items-center gap-2.5">
+        {% block header_actions %}{% endblock %}
+      </div>
+    </div>
+
+    {% include "components/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
 </div>
 {% include "components/confirm_delete.html" %}
 {% endblock %}
