@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from finance.models import Category, Goal, Investment, Loan, Transaction
+from finance.models import Category, Goal, Investment, Loan, RecurringItem, Transaction
 from finance.services import seed_default_categories
 from planning.calculators.allocation import (
     AllocationConfig,
@@ -43,6 +43,13 @@ from planning.calculators.loans import (
     simulate_strategy,
 )
 from planning.insights import generate_insights
+from planning.models import AllocationPlan
+from planning.services import (
+    actual_vs_plan,
+    allocation_inputs,
+    build_snapshot,
+    forecast_defaults,
+)
 
 
 class CalculatorTests(TestCase):
@@ -637,3 +644,143 @@ class InsightRuleTests(TestCase):
         self.assertIn("R7", r10_ids)
         for bad in ("R1", "R3", "R4", "R5", "R6", "R8", "R9", "R11"):
             self.assertNotIn(bad, r10_ids)
+
+
+class Phase2BServiceTests(DjangoTestCase):
+    def setUp(self):
+        self.user = _make_user("p2b_svc", "p2bsvc@example.com")
+        self.user.profile.opening_balance = Decimal("50000.00")
+        self.user.profile.current_age = 28
+        self.user.profile.retirement_age = 58
+        self.user.profile.save()
+
+        self.salary_cat = Category.objects.get(
+            user=self.user, name="Salary", kind=Category.Kind.INCOME
+        )
+        self.rent_cat = Category.objects.get(
+            user=self.user, name="Rent & Housing", kind=Category.Kind.EXPENSE
+        )
+        self.subs_cat = Category.objects.get(
+            user=self.user, name="Subscriptions", kind=Category.Kind.EXPENSE
+        )
+
+        RecurringItem.objects.create(
+            user=self.user,
+            name="Salary",
+            kind=RecurringItem.Kind.INCOME,
+            amount=Decimal("100000.00"),
+            category=self.salary_cat,
+            frequency=RecurringItem.Frequency.MONTHLY,
+        )
+        RecurringItem.objects.create(
+            user=self.user,
+            name="OTT Bundle",
+            kind=RecurringItem.Kind.EXPENSE,
+            amount=Decimal("3000.00"),
+            category=self.subs_cat,
+            frequency=RecurringItem.Frequency.MONTHLY,
+        )
+
+        today = timezone.localdate()
+        Transaction.objects.create(
+            user=self.user,
+            kind=Transaction.Kind.INCOME,
+            amount=Decimal("100000.00"),
+            date=today,
+            category=self.salary_cat,
+        )
+        Transaction.objects.create(
+            user=self.user,
+            kind=Transaction.Kind.EXPENSE,
+            amount=Decimal("35000.00"),
+            date=today,
+            category=self.rent_cat,
+        )
+
+        self.loan = Loan.objects.create(
+            user=self.user,
+            name="Credit Loan",
+            original_amount=Decimal("150000.00"),
+            annual_rate=Decimal("15.00"),
+            tenure_months=24,
+            emi_amount=Decimal("8000.00"),
+        )
+        self.emg = Goal.objects.create(
+            user=self.user,
+            name="Emergency Fund",
+            goal_type=Goal.GoalType.EMERGENCY,
+            target_amount=Decimal("210000.00"),
+            initial_saved=Decimal("40000.00"),
+        )
+        self.inv = Investment.objects.create(
+            user=self.user,
+            name="Index",
+            category=Investment.CategoryChoice.INDEX,
+            initial_invested=Decimal("50000.00"),
+            current_value=Decimal("60000.00"),
+        )
+
+        Transaction.objects.create(
+            user=self.user,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("8000.00"),
+            date=today,
+            loan=self.loan,
+        )
+        Transaction.objects.create(
+            user=self.user,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("10000.00"),
+            date=today,
+            goal=self.emg,
+        )
+        Transaction.objects.create(
+            user=self.user,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("5000.00"),
+            date=today,
+            investment=self.inv,
+        )
+
+    def test_allocation_inputs_and_actual_vs_plan(self):
+        alloc_in = allocation_inputs(self.user)
+        self.assertEqual(alloc_in.income, Decimal("100000.00"))
+        self.assertEqual(alloc_in.essentials, Decimal("35000.00"))
+        self.assertEqual(alloc_in.nonessential_recurring, Decimal("3000.00"))
+        self.assertEqual(alloc_in.emergency_saved, Decimal("50000.00"))
+        self.assertEqual(len(alloc_in.loans), 1)
+
+        month_first = timezone.localdate().replace(day=1)
+        AllocationPlan.objects.create(
+            user=self.user,
+            month=month_first,
+            income=Decimal("100000.00"),
+            is_deficit=False,
+            lines=[
+                {"key": "mandatory_emis", "label": "EMIs", "amount": "8000.00", "reason": "EMI"},
+                {"key": "emergency_full", "label": "Emg", "amount": "15000.00", "reason": "Emg"},
+                {"key": "invest_index", "label": "Idx", "amount": "5000.00", "reason": "Idx"},
+            ],
+        )
+        avp = actual_vs_plan(self.user, month_first)
+        self.assertEqual(avp["source"], "saved")
+        by_lbl = {r["label"]: r for r in avp["rows"]}
+        self.assertEqual(by_lbl["Debt Repayments"]["actual"], Decimal("8000.00"))
+        self.assertEqual(by_lbl["Emergency Fund"]["actual"], Decimal("10000.00"))
+        self.assertEqual(by_lbl["Investments"]["actual"], Decimal("5000.00"))
+
+    def test_build_snapshot_and_forecast_defaults(self):
+        snap = build_snapshot(self.user)
+        self.assertEqual(snap["month_income"], Decimal("100000.00"))
+        self.assertEqual(snap["month_expense"], Decimal("35000.00"))
+        self.assertEqual(snap["investment_count"], 1)
+        insights = generate_insights(snap)
+        self.assertTrue(any(i.rule_id == "R5" for i in insights))
+
+        defaults = forecast_defaults(self.user)
+        self.assertEqual(defaults["monthly_income"], Decimal("100000.00"))
+        self.assertEqual(defaults["monthly_expense"], Decimal("35000.00"))
+        self.assertEqual(defaults["existing_investment_value"], Decimal("60000.00"))
+        self.assertEqual(defaults["avg_investment_contribution"], Decimal("5000.00"))
+        self.assertEqual(defaults["current_age"], 28)
+        self.assertEqual(defaults["retirement_age"], 58)

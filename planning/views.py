@@ -30,6 +30,7 @@ from planning.calculators.loans import emi as calculate_emi
 from planning.calculators.loans import prepayment_effect, simulate_strategy
 from planning.forms import GoalForm, InvestmentForm, LoanForm, TransferContributionForm
 from planning.investment_info import EXPECTED_RETURNS, INVESTMENT_GUIDE
+from planning.services import goal_feasibility
 
 
 def _add_months(start: date, months: int) -> date:
@@ -300,18 +301,6 @@ def debt_compare_view(request):
     )
 
 
-def _goal_feasibility(req_monthly: Decimal | None, avg_surplus: Decimal) -> str | None:
-    if req_monthly is None:
-        return None
-    if req_monthly <= Decimal("0.00"):
-        return "On track"
-    if avg_surplus <= Decimal("0.00") or req_monthly > avg_surplus * Decimal("2"):
-        return "Unrealistic"
-    if req_monthly > avg_surplus:
-        return "Stretch"
-    return "On track"
-
-
 def _emergency_adequacy(coverage_months: Decimal, target_months: int) -> str:
     if coverage_months < Decimal("3.00"):
         return "Low"
@@ -334,7 +323,7 @@ def goal_list_view(request):
 
     for goal in goals:
         st = goal_status(goal, today=today)
-        st["feasibility"] = _goal_feasibility(st["required_monthly"], avg_surplus)
+        st["feasibility"] = goal_feasibility(st["required_monthly"], avg_surplus)
         if goal.goal_type == Goal.GoalType.EMERGENCY and goal.is_active:
             coverage = emergency_coverage_months(st["saved"], avg_essential)
             emergency_card = {
@@ -395,7 +384,7 @@ def goal_detail_view(request, pk: int):
     goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=pk)
     st = goal_status(goal)
     avg_surplus = avg_monthly_surplus(request.user)
-    st["feasibility"] = _goal_feasibility(st["required_monthly"], avg_surplus)
+    st["feasibility"] = goal_feasibility(st["required_monthly"], avg_surplus)
     contributions = Transaction.objects.filter(
         user=request.user,
         kind=Transaction.Kind.TRANSFER,
