@@ -1,8 +1,14 @@
 from decimal import Decimal
 
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
+from accounts.models import FinancialProfile
 from accounts.templatetags.currency_tags import format_inr
+from finance.models import Category, RecurringItem
+
+User = get_user_model()
 
 
 class InrFilterTests(SimpleTestCase):
@@ -21,3 +27,76 @@ class InrFilterTests(SimpleTestCase):
     def test_empty_values(self):
         self.assertEqual(format_inr(None), "")
         self.assertEqual(format_inr(""), "")
+
+
+class AuthAndOnboardingTests(TestCase):
+    def test_registration_creates_profile_and_default_categories(self):
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "alice",
+                "email": "alice@example.com",
+                "password1": "StrongPass123!",
+                "password2": "StrongPass123!",
+            },
+        )
+        self.assertRedirects(response, reverse("onboarding"))
+        user = User.objects.get(username="alice")
+        self.assertTrue(hasattr(user, "profile"))
+        self.assertFalse(user.profile.onboarding_completed)
+        self.assertEqual(Category.objects.filter(user=user).count(), 13)
+        self.assertTrue(Category.objects.filter(user=user, name="Salary", kind="income").exists())
+
+    def test_onboarding_gate_and_completion_with_salary(self):
+        user = User.objects.create_user(
+            username="bob",
+            email="bob@example.com",
+            password="Password123!",
+        )
+        FinancialProfile.objects.create(user=user, onboarding_completed=False)
+        self.client.force_login(user)
+
+        gated = self.client.get(reverse("dashboard"))
+        self.assertRedirects(gated, reverse("onboarding"))
+
+        res = self.client.post(
+            reverse("onboarding"),
+            {
+                "opening_balance": "15000.00",
+                "risk_level": FinancialProfile.RiskLevel.MODERATE,
+                "monthly_salary": "75000.00",
+            },
+        )
+        self.assertRedirects(res, reverse("dashboard"))
+        user.profile.refresh_from_db()
+        self.assertTrue(user.profile.onboarding_completed)
+        self.assertEqual(user.profile.opening_balance, Decimal("15000.00"))
+        self.assertTrue(
+            RecurringItem.objects.filter(
+                user=user,
+                name="Salary",
+                kind="income",
+                amount=Decimal("75000.00"),
+                frequency="monthly",
+            ).exists()
+        )
+
+    def test_login_required_on_all_app_pages(self):
+        protected_urls = [
+            reverse("dashboard"),
+            reverse("settings"),
+            reverse("password_change"),
+            reverse("onboarding"),
+            reverse("transaction_list"),
+            reverse("transaction_create"),
+            reverse("budget_list"),
+            reverse("budget_create"),
+            reverse("recurring_list"),
+            reverse("recurring_create"),
+            reverse("category_list"),
+            reverse("category_create"),
+        ]
+        for url in protected_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302, f"Expected redirect for {url}")
+            self.assertIn(reverse("login"), resp["Location"])
