@@ -24,7 +24,7 @@
               {{ tx.get_kind_display }}
             </span>
           </td>
-          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap {% if tx.kind == 'income' %}text-[#10B981]{% elif tx.kind == 'expense' %}text-slate-900{% else %}text-blue-600{% endif %}">
+          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#10B981]{% elif tx.kind == 'expense' %}text-slate-900{% else %}text-blue-600{% endif %}">
             {% if tx.kind == 'income' %}+{% elif tx.kind == 'expense' %}-{% endif %}{{ tx.amount|inr }}
           </td>
           <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">

@@ -1,6 +1,8 @@
+import re
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -100,3 +102,39 @@ class AuthAndOnboardingTests(TestCase):
             resp = self.client.get(url)
             self.assertEqual(resp.status_code, 302, f"Expected redirect for {url}")
             self.assertIn(reverse("login"), resp["Location"])
+
+    def test_password_reset_flow(self):
+        user = User.objects.create_user(
+            username="resetter",
+            email="resetter@example.com",
+            password="OldPassword123!",
+        )
+        login_page = self.client.get(reverse("login"))
+        self.assertContains(login_page, reverse("password_reset"))
+
+        reset_page = self.client.get(reverse("password_reset"))
+        self.assertEqual(reset_page.status_code, 200)
+
+        post_resp = self.client.post(
+            reverse("password_reset"),
+            {"email": "resetter@example.com"},
+        )
+        self.assertRedirects(post_resp, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+
+        match = re.search(r"https?://[^/]+(/reset/[^\s]+)", mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        confirm_url = match.group(1)
+
+        confirm_get = self.client.get(confirm_url, follow=True)
+        self.assertEqual(confirm_get.status_code, 200)
+        token_url = confirm_get.request["PATH_INFO"]
+
+        confirm_post = self.client.post(
+            token_url,
+            {"new_password1": "NewStrongPass456!", "new_password2": "NewStrongPass456!"},
+        )
+        self.assertRedirects(confirm_post, reverse("password_reset_complete"))
+
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("NewStrongPass456!"))

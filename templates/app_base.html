@@ -6,7 +6,7 @@
   <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#0B1F3A] text-slate-200 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200">
     <div class="h-16 px-6 flex items-center justify-between border-b border-white/10">
       <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 font-semibold text-white text-lg tracking-tight">
-        <span class="w-8 h-8 rounded-lg bg-[#10B981] flex items-center justify-center text-white">
+        <span class="w-8 h-8 rounded-lg bg-[#10B981] flex items-center justify-center text-white shadow-sm">
           <i data-lucide="compass" class="w-4 h-4"></i>
         </span>
         <span>FinPilot</span>
@@ -19,8 +19,8 @@
     <nav class="flex-1 px-3 py-5 space-y-6 overflow-y-auto text-sm">
       <div>
         <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Overview</p>
-        <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if request.resolver_match.url_name == 'dashboard' %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if request.resolver_match.url_name == 'dashboard' %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 {% if request.resolver_match.url_name == 'dashboard' %}text-[#10B981]{% endif %}"></i>
           <span>Dashboard</span>
         </a>
       </div>
@@ -28,20 +28,20 @@
       <div>
         <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Manage</p>
         <div class="space-y-1">
-          <a href="{% url 'transaction_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if 'transaction' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          <a href="{% url 'transaction_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if 'transaction' in request.resolver_match.url_name %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="arrow-left-right" class="w-4 h-4 {% if 'transaction' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
             <span>Transactions</span>
           </a>
-          <a href="{% url 'budget_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if 'budget' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="wallet" class="w-4 h-4"></i>
+          <a href="{% url 'budget_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if 'budget' in request.resolver_match.url_name %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="wallet" class="w-4 h-4 {% if 'budget' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
             <span>Budgets</span>
           </a>
-          <a href="{% url 'recurring_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if 'recurring' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="repeat" class="w-4 h-4"></i>
+          <a href="{% url 'recurring_list' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if 'recurring' in request.resolver_match.url_name %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="repeat" class="w-4 h-4 {% if 'recurring' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
             <span>Recurring</span>
           </a>
-          <a href="{% url 'settings' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
-            <i data-lucide="settings" class="w-4 h-4"></i>
+          <a href="{% url 'settings' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}bg-white/10 text-white font-medium border-l-2 border-[#10B981]{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="settings" class="w-4 h-4 {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}text-[#10B981]{% endif %}"></i>
             <span>Settings</span>
           </a>
         </div>
@@ -63,7 +63,7 @@
     <div class="p-3 border-t border-white/10">
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
-        <button type="submit" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+        <button type="submit" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
           <i data-lucide="log-out" class="w-4 h-4"></i>
           <span>Sign Out</span>
         </button>
@@ -72,16 +72,21 @@
   </aside>
 
   <div class="flex-1 flex flex-col min-w-0">
-    <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between">
+    <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <button id="sidebar-toggle" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Open sidebar">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
-        <h1 class="text-lg font-semibold text-slate-900">{% block page_title %}FinPilot{% endblock %}</h1>
+        <h1 class="text-lg font-semibold text-slate-900 tracking-tight">{% block page_title %}FinPilot{% endblock %}</h1>
       </div>
       <div class="flex items-center gap-3 text-sm text-slate-600">
         {% block header_actions %}{% endblock %}
-        <span class="hidden sm:inline font-medium text-slate-700">{{ request.user.first_name|default:request.user.username }}</span>
+        <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+          <span class="w-8 h-8 rounded-full bg-[#0B1F3A] text-white text-xs font-semibold flex items-center justify-center uppercase">
+            {{ request.user.first_name|default:request.user.username|slice:":1" }}
+          </span>
+          <span class="font-medium text-slate-700">{{ request.user.first_name|default:request.user.username }}</span>
+        </div>
       </div>
     </header>
 

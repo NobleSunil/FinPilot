@@ -1,22 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Quick Setup — FinPilot{% endblock %}
 {% block body %}
-<div class="min-h-screen flex items-center justify-center px-4 py-12">
-  <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+<div class="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-slate-50 via-[#F8FAFC] to-emerald-50/40">
+  <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200/90 shadow-lg shadow-slate-200/50 p-8">
     <div class="flex items-center justify-between mb-6">
       <span class="inline-flex items-center gap-2 font-semibold text-[#0B1F3A] text-lg">
-        <span class="w-8 h-8 rounded-lg bg-[#10B981] flex items-center justify-center text-white">
+        <span class="w-8 h-8 rounded-lg bg-[#10B981] flex items-center justify-center text-white shadow-sm">
           <i data-lucide="compass" class="w-4 h-4"></i>
         </span>
         <span>FinPilot Setup</span>
       </span>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
-        <button type="submit" class="text-xs text-slate-500 hover:text-slate-700">Sign Out</button>
+        <button type="submit" class="text-xs font-medium text-slate-500 hover:text-slate-800">Sign Out</button>
       </form>
     </div>
 
     {% include "components/messages.html" %}
+    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-700 mb-2">One-time baseline</span>
     <h1 class="text-2xl font-bold text-slate-900">Set up your baseline</h1>
     <p class="mt-1 text-sm text-slate-600 mb-6">Enter your starting cash balance and optional monthly salary.</p>
 
@@ -25,7 +26,7 @@
       {% for field in form %}
         {% include "components/form_field.html" with field=field %}
       {% endfor %}
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] shadow-sm transition-all">
         Complete Setup
       </button>
     </form>

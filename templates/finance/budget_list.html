@@ -41,8 +41,8 @@
         {% for row in summary.rows %}
         <tr class="hover:bg-slate-50/70">
           <td class="px-4 py-3 font-medium text-slate-900">{{ row.category.name }}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap text-slate-700">{{ row.limit_amount|inr }}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap font-medium text-slate-900">{{ row.spent|inr }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-slate-700">{{ row.limit_amount|inr }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums font-medium text-slate-900">{{ row.spent|inr }}</td>
           <td class="px-4 py-3">
             <div class="flex items-center gap-3">
               <div class="flex-1">{% include "components/progress_bar.html" with percent=row.utilisation %}</div>

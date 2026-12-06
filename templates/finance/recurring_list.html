@@ -35,8 +35,8 @@
           <td class="px-4 py-3 font-medium text-slate-900">{{ row.item.name }}</td>
           <td class="px-4 py-3 text-slate-600">{{ row.item.category.name }}</td>
           <td class="px-4 py-3 text-slate-600">{{ row.item.get_frequency_display }}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap {% if row.item.kind == 'income' %}text-[#10B981]{% else %}text-slate-900{% endif %} font-medium">{{ row.item.amount|inr }}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap text-slate-700">{{ row.monthly_equivalent|inr }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums {% if row.item.kind == 'income' %}text-[#10B981]{% else %}text-slate-900{% endif %} font-medium">{{ row.item.amount|inr }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums text-slate-700">{{ row.monthly_equivalent|inr }}</td>
           <td class="px-4 py-3">
             <form method="post" action="{% url 'recurring_toggle' row.item.pk %}">
               {% csrf_token %}

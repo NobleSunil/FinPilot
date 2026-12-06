@@ -35,8 +35,11 @@
   {{ summary.six_month_series|json_script:"cashflow-chart-data" }}
 
   <div class="grid lg:grid-cols-2 gap-6">
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-base font-semibold text-slate-900 mb-4">Expense by Category ({{ summary.month_label }})</h2>
+    <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-slate-900">Expense by Category ({{ summary.month_label }})</h2>
+        <a href="{% url 'budget_list' %}" class="text-xs font-medium text-[#10B981] hover:underline">View Budgets</a>
+      </div>
       {% if summary.expense_by_category.labels %}
       <div class="h-72">
         <canvas id="expense-doughnut"></canvas>
@@ -46,8 +49,11 @@
       {% endif %}
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-base font-semibold text-slate-900 mb-4">Income vs Expense (Last 6 Months)</h2>
+    <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-slate-900">Income vs Expense (Last 6 Months)</h2>
+        <a href="{% url 'transaction_list' %}" class="text-xs font-medium text-[#10B981] hover:underline">All Transactions</a>
+      </div>
       <div class="h-72">
         <canvas id="cashflow-bar"></canvas>
       </div>

@@ -98,8 +98,9 @@ document.addEventListener("DOMContentLoaded", () => {
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: "66%",
             plugins: {
-              legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } },
+              legend: { position: "bottom", labels: { boxWidth: 12, padding: 14, usePointStyle: true } },
             },
           },
         });
