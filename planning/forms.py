@@ -3,7 +3,7 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
-from finance.models import Loan
+from finance.models import Goal, Loan
 
 
 class LoanForm(forms.ModelForm):
@@ -27,12 +27,55 @@ class LoanForm(forms.ModelForm):
         }
 
 
-class RepaymentForm(forms.Form):
+class GoalForm(forms.ModelForm):
+    class Meta:
+        model = Goal
+        fields = (
+            "name",
+            "goal_type",
+            "target_amount",
+            "target_date",
+            "priority",
+            "initial_saved",
+            "is_active",
+        )
+        widgets = {
+            "target_date": forms.DateInput(attrs={"type": "date"}),
+        }
+        help_texts = {
+            "initial_saved": "Money already saved before tracking (not part of opening balance).",
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned = super().clean()
+        goal_type = cleaned.get("goal_type")
+        is_active = cleaned.get("is_active")
+        if self.user and goal_type == Goal.GoalType.EMERGENCY and is_active:
+            qs = Goal.objects.filter(
+                user=self.user,
+                goal_type=Goal.GoalType.EMERGENCY,
+                is_active=True,
+            )
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                self.add_error(
+                    "goal_type",
+                    "You already have an active emergency fund goal.",
+                )
+        return cleaned
+
+
+class TransferContributionForm(forms.Form):
     amount = forms.DecimalField(
         max_digits=14,
         decimal_places=2,
         min_value=Decimal("0.01"),
-        label="Repayment Amount (₹)",
+        label="Amount (₹)",
     )
     date = forms.DateField(
         initial=timezone.localdate,

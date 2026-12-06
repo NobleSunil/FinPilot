@@ -10,11 +10,23 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.mixins import onboarding_required
-from finance.models import Loan, Transaction
-from finance.services import loan_status
+from accounts.models import FinancialProfile
+from finance.models import Goal, Loan, Transaction
+from finance.services import (
+    avg_monthly_essential,
+    avg_monthly_surplus,
+    goal_status,
+    loan_status,
+)
+from planning.calculators.goals import (
+    emergency_coverage_months,
+    emergency_target,
+    months_to_goal,
+    required_monthly,
+)
 from planning.calculators.loans import emi as calculate_emi
 from planning.calculators.loans import prepayment_effect, simulate_strategy
-from planning.forms import LoanForm, RepaymentForm
+from planning.forms import GoalForm, LoanForm, TransferContributionForm
 
 
 def _add_months(start: date, months: int) -> date:
@@ -130,7 +142,7 @@ def loan_detail_view(request, pk: int):
             "loan": loan,
             "status": st,
             "debt_free_date": debt_free_date,
-            "repayment_form": RepaymentForm(),
+            "repayment_form": TransferContributionForm(),
             "history_rows": list(reversed(history_rows)),
             "schedule_rows": schedule_rows,
             "has_more_schedule": len(schedule_rows) > 12,
@@ -176,7 +188,7 @@ def loan_delete_view(request, pk: int):
 @require_POST
 def loan_repay_view(request, pk: int):
     loan = get_object_or_404(Loan.objects.filter(user=request.user), pk=pk)
-    form = RepaymentForm(request.POST)
+    form = TransferContributionForm(request.POST)
     if form.is_valid():
         Transaction.objects.create(
             user=request.user,
@@ -281,5 +293,236 @@ def debt_compare_view(request):
                 if interest_diff > Decimal("0.00")
                 else ("snowball" if interest_diff < Decimal("0.00") else "tie")
             ),
+        },
+    )
+
+
+def _goal_feasibility(req_monthly: Decimal | None, avg_surplus: Decimal) -> str | None:
+    if req_monthly is None:
+        return None
+    if req_monthly <= Decimal("0.00"):
+        return "On track"
+    if avg_surplus <= Decimal("0.00") or req_monthly > avg_surplus * Decimal("2"):
+        return "Unrealistic"
+    if req_monthly > avg_surplus:
+        return "Stretch"
+    return "On track"
+
+
+def _emergency_adequacy(coverage_months: Decimal, target_months: int) -> str:
+    if coverage_months < Decimal("3.00"):
+        return "Low"
+    if coverage_months < Decimal(target_months):
+        return "Building"
+    return "Healthy"
+
+
+@onboarding_required
+def goal_list_view(request):
+    today = timezone.localdate()
+    profile, _ = FinancialProfile.objects.get_or_create(user=request.user)
+    avg_essential = avg_monthly_essential(request.user)
+    avg_surplus = avg_monthly_surplus(request.user)
+    suggested_emergency = emergency_target(avg_essential, profile.emergency_months)
+
+    goals = Goal.objects.filter(user=request.user)
+    emergency_card = None
+    goal_rows = []
+
+    for goal in goals:
+        st = goal_status(goal, today=today)
+        st["feasibility"] = _goal_feasibility(st["required_monthly"], avg_surplus)
+        if goal.goal_type == Goal.GoalType.EMERGENCY and goal.is_active:
+            coverage = emergency_coverage_months(st["saved"], avg_essential)
+            emergency_card = {
+                **st,
+                "coverage_months": coverage,
+                "adequacy": _emergency_adequacy(coverage, profile.emergency_months),
+            }
+        else:
+            goal_rows.append(st)
+
+    recent_contributions = Transaction.objects.filter(
+        user=request.user,
+        kind=Transaction.Kind.TRANSFER,
+        goal__isnull=False,
+    ).select_related("goal")[:10]
+
+    return render(
+        request,
+        "planning/goal_list.html",
+        {
+            "emergency_card": emergency_card,
+            "suggested_emergency": suggested_emergency,
+            "emergency_months": profile.emergency_months,
+            "avg_essential": avg_essential,
+            "avg_surplus": avg_surplus,
+            "goal_rows": goal_rows,
+            "all_goals": goals,
+            "recent_contributions": recent_contributions,
+        },
+    )
+
+
+@onboarding_required
+def goal_create_view(request):
+    if request.method == "POST":
+        form = GoalForm(request.POST, user=request.user)
+        if form.is_valid():
+            goal = form.save(commit=False)
+            goal.user = request.user
+            goal.save()
+            messages.success(request, "Goal created.")
+            return redirect("goal_list")
+    else:
+        initial = {}
+        if request.GET.get("goal_type") == Goal.GoalType.EMERGENCY:
+            initial["goal_type"] = Goal.GoalType.EMERGENCY
+            initial["name"] = "Emergency Fund"
+        if request.GET.get("target_amount"):
+            initial["target_amount"] = _to_decimal_or(
+                request.GET.get("target_amount"), Decimal("0.00")
+            )
+        form = GoalForm(user=request.user, initial=initial)
+    return render(request, "planning/goal_form.html", {"form": form, "is_edit": False})
+
+
+@onboarding_required
+def goal_detail_view(request, pk: int):
+    goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=pk)
+    st = goal_status(goal)
+    avg_surplus = avg_monthly_surplus(request.user)
+    st["feasibility"] = _goal_feasibility(st["required_monthly"], avg_surplus)
+    contributions = Transaction.objects.filter(
+        user=request.user,
+        kind=Transaction.Kind.TRANSFER,
+        goal=goal,
+    )
+    return render(
+        request,
+        "planning/goal_detail.html",
+        {
+            "goal": goal,
+            "status": st,
+            "avg_surplus": avg_surplus,
+            "contributions": contributions,
+            "contribution_form": TransferContributionForm(),
+        },
+    )
+
+
+@onboarding_required
+def goal_edit_view(request, pk: int):
+    goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=pk)
+    if request.method == "POST":
+        form = GoalForm(request.POST, instance=goal, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Goal updated.")
+            return redirect("goal_detail", pk=goal.pk)
+    else:
+        form = GoalForm(instance=goal, user=request.user)
+    return render(
+        request,
+        "planning/goal_form.html",
+        {"form": form, "is_edit": True, "goal": goal},
+    )
+
+
+@onboarding_required
+@require_POST
+def goal_delete_view(request, pk: int):
+    goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=pk)
+    try:
+        goal.delete()
+        messages.success(request, "Goal deleted.")
+        return redirect("goal_list")
+    except ProtectedError:
+        messages.error(
+            request,
+            "Cannot delete this goal because contributions are linked to it.",
+        )
+        return redirect("goal_detail", pk=goal.pk)
+
+
+@onboarding_required
+@require_POST
+def goal_contribute_view(request, pk: int):
+    goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=pk)
+    form = TransferContributionForm(request.POST)
+    if form.is_valid():
+        Transaction.objects.create(
+            user=request.user,
+            kind=Transaction.Kind.TRANSFER,
+            goal=goal,
+            amount=form.cleaned_data["amount"],
+            date=form.cleaned_data["date"],
+            description=form.cleaned_data["description"] or f"Contribution: {goal.name}",
+        )
+        messages.success(request, "Goal contribution recorded.")
+    else:
+        messages.error(request, "Please provide a valid contribution amount and date.")
+    return redirect("goal_detail", pk=goal.pk)
+
+
+@onboarding_required
+@require_POST
+def goal_use_suggested_view(request, pk: int):
+    goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=pk)
+    profile, _ = FinancialProfile.objects.get_or_create(user=request.user)
+    suggested = emergency_target(avg_monthly_essential(request.user), profile.emergency_months)
+    if suggested > Decimal("0.00"):
+        goal.target_amount = suggested
+        goal.save(update_fields=["target_amount"])
+        messages.success(request, f"Emergency fund target updated to ₹{suggested:,.2f}.")
+    else:
+        messages.warning(
+            request,
+            "Add essential expenses or recurring bills first to compute a suggested target.",
+        )
+    return redirect("goal_list")
+
+
+@onboarding_required
+def goal_what_if_view(request):
+    goal_id = request.GET.get("goal_id", "")
+    saved = Decimal("0.00")
+    target = _to_decimal_or(request.GET.get("target_amount"), Decimal("0.00"))
+    goal_name = "Custom Goal"
+
+    if goal_id.isdigit():
+        goal = get_object_or_404(Goal.objects.filter(user=request.user), pk=int(goal_id))
+        st = goal_status(goal)
+        saved = st["saved"]
+        target = goal.target_amount
+        goal_name = goal.name
+
+    monthly = max(Decimal("0.00"), _to_decimal_or(request.GET.get("monthly_amount"), Decimal("0")))
+    target_date_raw = request.GET.get("target_date", "").strip()
+    today = timezone.localdate()
+
+    months_eta = months_to_goal(target, saved, monthly) if target > Decimal("0") else None
+    eta_date = _add_months(today, months_eta) if months_eta is not None else None
+
+    req_for_date = None
+    if target_date_raw and target > Decimal("0"):
+        try:
+            td = date.fromisoformat(target_date_raw)
+            months_until = max(1, (td.year - today.year) * 12 + (td.month - today.month))
+            req_for_date = required_monthly(target, saved, months_until)
+        except ValueError:
+            req_for_date = None
+
+    return render(
+        request,
+        "planning/partials/goal_what_if.html",
+        {
+            "goal_name": goal_name,
+            "target": target,
+            "saved": saved,
+            "monthly": monthly,
+            "months_eta": months_eta,
+            "eta_date": eta_date,
+            "req_for_date": req_for_date,
         },
     )

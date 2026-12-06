@@ -79,3 +79,14 @@ def emergency_coverage_months(
     if essential <= ZERO or sav <= ZERO:
         return ZERO
     return _round(sav / essential)
+
+
+def emergency_target(
+    avg_monthly_essential: Decimal | int | str,
+    months: int,
+) -> Decimal:
+    """Suggested emergency fund target = avg_monthly_essential * months."""
+    essential = _to_decimal(avg_monthly_essential)
+    if essential <= ZERO or months <= 0:
+        return ZERO
+    return _round(essential * Decimal(months))

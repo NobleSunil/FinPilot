@@ -1,0 +1,17 @@
+{% load currency_tags %}
+<div class="grid sm:grid-cols-2 gap-3 bg-slate-50 rounded-xl border border-slate-200 p-4 tabular-nums">
+  <div>
+    <p class="text-xs text-slate-500">Months to Goal ({{ goal_name }})</p>
+    <p class="text-lg font-bold text-[#10B981]">
+      {% if months_eta is not None %}{{ months_eta }} mo{% if eta_date %} ({{ eta_date|date:"M Y" }}){% endif %}{% else %}—{% endif %}
+    </p>
+    <p class="text-xs text-slate-500 mt-0.5">At {{ monthly|inr }}/mo from {{ saved|inr }} saved</p>
+  </div>
+  <div>
+    <p class="text-xs text-slate-500">Required Monthly for Target Date</p>
+    <p class="text-lg font-bold text-slate-900">
+      {% if req_for_date is not None %}{{ req_for_date|inr }}/mo{% else %}Pick a target date{% endif %}
+    </p>
+    <p class="text-xs text-slate-500 mt-0.5">Target: {{ target|inr }}</p>
+  </div>
+</div>
