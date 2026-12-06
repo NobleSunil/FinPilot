@@ -1,6 +1,10 @@
-# FinPilot (Phase 1)
+# FinPilot (Phase 1 & Phase 2A)
 
 Personal finance web application built with Django 5.2, PostgreSQL, Django Templates, HTMX, Tailwind CSS, and Chart.js.
+
+## Features
+- **Phase 1:** Auth (case-insensitive username/email login, password reset), onboarding baseline, transactions ledger with HTMX filtering, category management, monthly budgets, recurring items, and cashflow dashboard.
+- **Phase 2A:** Debt & Loan tracking (repayments, amortisation schedule, prepayment simulator, Snowball vs. Avalanche comparison), Goals & Emergency Fund planning (adequacy & what-if calculator), Investments portfolio (category guide & 3-scenario SIP projection chart), and Net Worth dashboard.
 
 ## Windows Setup (PowerShell)
 

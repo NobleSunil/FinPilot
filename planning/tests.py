@@ -2,6 +2,17 @@ from datetime import date
 from decimal import Decimal
 from unittest import TestCase
 
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
+from django.test import TestCase as DjangoTestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import FinancialProfile
+from finance.models import Category, Goal, Investment, Loan, Transaction
+from finance.services import seed_default_categories
 from planning.calculators.basic import budget_utilisation, monthly_equivalent, savings_rate
 from planning.calculators.goals import (
     emergency_coverage_months,
@@ -156,3 +167,198 @@ class GrowthAndGoalCalculatorTests(TestCase):
         self.assertEqual(emergency_coverage_months(150_000, 25_000), Decimal("6.00"))
         self.assertEqual(emergency_coverage_months(150_000, 0), Decimal("0.00"))
         self.assertEqual(emergency_coverage_months(0, 25_000), Decimal("0.00"))
+
+
+def _make_user(username: str, email: str):
+    user_model = get_user_model()
+    user = user_model.objects.create_user(username=username, email=email, password="Password123!")
+    FinancialProfile.objects.create(user=user, onboarding_completed=True)
+    seed_default_categories(user)
+    return user
+
+
+class Phase2AIntegrationAndIsolationTests(DjangoTestCase):
+    def setUp(self):
+        self.user_a = _make_user("plan_a", "plana@example.com")
+        self.user_b = _make_user("plan_b", "planb@example.com")
+        self.loan_a = Loan.objects.create(
+            user=self.user_a,
+            name="A Car Loan",
+            original_amount=Decimal("200000.00"),
+            annual_rate=Decimal("10.00"),
+            tenure_months=24,
+        )
+        self.goal_a = Goal.objects.create(
+            user=self.user_a,
+            name="A Emergency",
+            goal_type=Goal.GoalType.EMERGENCY,
+            target_amount=Decimal("100000.00"),
+        )
+        self.inv_a = Investment.objects.create(
+            user=self.user_a,
+            name="A Nifty",
+            category=Investment.CategoryChoice.INDEX,
+        )
+
+    def test_transfer_validation_rules_and_db_constraint(self):
+        cat_a = Category.objects.get(
+            user=self.user_a, name="Food & Groceries", kind=Category.Kind.EXPENSE
+        )
+        # Transfer without target fails clean() and DB constraint
+        tx_no_target = Transaction(
+            user=self.user_a,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("1000.00"),
+        )
+        with self.assertRaises(ValidationError):
+            tx_no_target.full_clean()
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                tx_no_target.save()
+
+        # Transfer with category fails
+        tx_with_cat = Transaction(
+            user=self.user_a,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("1000.00"),
+            category=cat_a,
+            loan=self.loan_a,
+        )
+        with self.assertRaises(ValidationError):
+            tx_with_cat.full_clean()
+
+        # Transfer with two targets fails
+        tx_two_targets = Transaction(
+            user=self.user_a,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("1000.00"),
+            loan=self.loan_a,
+            goal=self.goal_a,
+        )
+        with self.assertRaises(ValidationError):
+            tx_two_targets.full_clean()
+
+        # Income with a loan target fails
+        income_cat = Category.objects.get(
+            user=self.user_a, name="Salary", kind=Category.Kind.INCOME
+        )
+        tx_income_target = Transaction(
+            user=self.user_a,
+            kind=Transaction.Kind.INCOME,
+            amount=Decimal("1000.00"),
+            category=income_cat,
+            loan=self.loan_a,
+        )
+        with self.assertRaises(ValidationError):
+            tx_income_target.full_clean()
+
+        # Cross-user transfer target fails clean()
+        tx_cross = Transaction(
+            user=self.user_b,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("1000.00"),
+            loan=self.loan_a,
+        )
+        with self.assertRaises(ValidationError):
+            tx_cross.full_clean()
+
+    def test_user_b_isolation_on_debt_goal_investment_urls(self):
+        self.client.force_login(self.user_b)
+
+        get_404_urls = [
+            reverse("debt_detail", args=[self.loan_a.pk]),
+            reverse("loan_edit", args=[self.loan_a.pk]),
+            reverse("loan_simulate", args=[self.loan_a.pk]),
+            reverse("goal_detail", args=[self.goal_a.pk]),
+            reverse("goal_edit", args=[self.goal_a.pk]),
+            reverse("investment_detail", args=[self.inv_a.pk]),
+            reverse("investment_edit", args=[self.inv_a.pk]),
+        ]
+        for url in get_404_urls:
+            self.assertEqual(self.client.get(url).status_code, 404, f"Expected 404 on GET {url}")
+
+        post_404_urls = [
+            reverse("loan_edit", args=[self.loan_a.pk]),
+            reverse("loan_delete", args=[self.loan_a.pk]),
+            reverse("loan_repay", args=[self.loan_a.pk]),
+            reverse("goal_edit", args=[self.goal_a.pk]),
+            reverse("goal_delete", args=[self.goal_a.pk]),
+            reverse("goal_contribute", args=[self.goal_a.pk]),
+            reverse("goal_use_suggested", args=[self.goal_a.pk]),
+            reverse("investment_edit", args=[self.inv_a.pk]),
+            reverse("investment_delete", args=[self.inv_a.pk]),
+            reverse("investment_contribute", args=[self.inv_a.pk]),
+        ]
+        for url in post_404_urls:
+            self.assertEqual(self.client.post(url).status_code, 404, f"Expected 404 on POST {url}")
+
+    def test_deletion_blocked_when_transfers_exist(self):
+        today = timezone.localdate()
+        Transaction.objects.create(
+            user=self.user_a,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("5000.00"),
+            date=today,
+            loan=self.loan_a,
+        )
+        Transaction.objects.create(
+            user=self.user_a,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("5000.00"),
+            date=today,
+            goal=self.goal_a,
+        )
+        Transaction.objects.create(
+            user=self.user_a,
+            kind=Transaction.Kind.TRANSFER,
+            amount=Decimal("5000.00"),
+            date=today,
+            investment=self.inv_a,
+        )
+
+        self.client.force_login(self.user_a)
+        loan_resp = self.client.post(reverse("loan_delete", args=[self.loan_a.pk]), follow=True)
+        self.assertContains(loan_resp, "Cannot delete this loan")
+        self.assertTrue(Loan.objects.filter(pk=self.loan_a.pk).exists())
+
+        goal_resp = self.client.post(reverse("goal_delete", args=[self.goal_a.pk]), follow=True)
+        self.assertContains(goal_resp, "Cannot delete this goal")
+        self.assertTrue(Goal.objects.filter(pk=self.goal_a.pk).exists())
+
+        inv_resp = self.client.post(
+            reverse("investment_delete", args=[self.inv_a.pk]), follow=True
+        )
+        self.assertContains(inv_resp, "Cannot delete this investment")
+        self.assertTrue(Investment.objects.filter(pk=self.inv_a.pk).exists())
+
+    def test_demo_user_gets_200_on_all_phase_2a_pages(self):
+        call_command("seed_demo")
+        demo_user = get_user_model().objects.get(username="demo")
+        self.client.force_login(demo_user)
+
+        loan = Loan.objects.filter(user=demo_user).first()
+        goal = Goal.objects.filter(user=demo_user).first()
+        inv = Investment.objects.filter(user=demo_user).first()
+
+        urls = [
+            reverse("dashboard"),
+            reverse("debt_list"),
+            reverse("loan_create"),
+            reverse("debt_compare"),
+            reverse("debt_detail", args=[loan.pk]),
+            reverse("loan_edit", args=[loan.pk]),
+            f"{reverse('loan_simulate', args=[loan.pk])}?extra_monthly=2000",
+            reverse("goal_list"),
+            reverse("goal_create"),
+            reverse("goal_detail", args=[goal.pk]),
+            reverse("goal_edit", args=[goal.pk]),
+            f"{reverse('goal_what_if')}?monthly_amount=5000&target_amount=60000",
+            reverse("investment_list"),
+            reverse("investment_create"),
+            reverse("investment_detail", args=[inv.pk]),
+            reverse("investment_edit", args=[inv.pk]),
+            f"{reverse('investment_project')}?monthly_amount=5000&years=5&expected_return_pct=11",
+        ]
+        for url in urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200, f"Expected 200 for {url}")

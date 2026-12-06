@@ -107,6 +107,12 @@ def transaction_create_view(request):
 @onboarding_required
 def transaction_edit_view(request, pk: int):
     tx = get_object_or_404(Transaction.objects.filter(user=request.user), pk=pk)
+    if tx.kind == Transaction.Kind.TRANSFER:
+        messages.info(
+            request,
+            "Transfer transactions are managed from Debt, Goals, or Investments.",
+        )
+        return redirect("transaction_list")
     if request.method == "POST":
         form = TransactionForm(request.POST, instance=tx, user=request.user)
         if form.is_valid():

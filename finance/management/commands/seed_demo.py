@@ -7,7 +7,15 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from finance.models import Budget, Category, RecurringItem, Transaction
+from finance.models import (
+    Budget,
+    Category,
+    Goal,
+    Investment,
+    Loan,
+    RecurringItem,
+    Transaction,
+)
 from finance.services import seed_default_categories
 
 
@@ -43,10 +51,7 @@ class Command(BaseCommand):
             profile.save(update_fields=["onboarding_completed"])
 
         seed_default_categories(user)
-        cats = {
-            (c.name, c.kind): c
-            for c in Category.objects.filter(user=user)
-        }
+        cats = {(c.name, c.kind): c for c in Category.objects.filter(user=user)}
 
         RecurringItem.objects.get_or_create(
             user=user,
@@ -84,9 +89,11 @@ class Command(BaseCommand):
 
         today = timezone.localdate()
 
-        if not Transaction.objects.filter(user=user).exists():
+        if not Transaction.objects.filter(
+            user=user,
+            kind__in=[Transaction.Kind.INCOME, Transaction.Kind.EXPENSE],
+        ).exists():
             sample_rows = [
-                # (month_offset, day, kind, cat_name, cat_kind, amount, description)
                 (-2, 1, "income", "Salary", "income", "85000.00", "Monthly salary"),
                 (-2, 3, "expense", "Rent & Housing", "expense", "22000.00", "Monthly rent"),
                 (-2, 6, "expense", "Food & Groceries", "expense", "7400.00", "Weekly groceries"),
@@ -141,5 +148,144 @@ class Command(BaseCommand):
                 month=current_month,
                 defaults={"limit_amount": Decimal(limit)},
             )
+
+        # Phase 2A Demo Loans, Goals, Investments & Transfers
+        car_loan, _ = Loan.objects.get_or_create(
+            user=user,
+            name="Car Loan",
+            defaults={
+                "original_amount": Decimal("450000.00"),
+                "annual_rate": Decimal("9.50"),
+                "tenure_months": 48,
+                "opening_outstanding": Decimal("320000.00"),
+                "tracking_start": date(*_shift_month(today.year, today.month, -2), 1),
+            },
+        )
+        edu_loan, _ = Loan.objects.get_or_create(
+            user=user,
+            name="Education Loan",
+            defaults={
+                "original_amount": Decimal("200000.00"),
+                "annual_rate": Decimal("11.00"),
+                "tenure_months": 36,
+                "opening_outstanding": Decimal("140000.00"),
+                "tracking_start": date(*_shift_month(today.year, today.month, -2), 1),
+            },
+        )
+
+        emg_goal, _ = Goal.objects.get_or_create(
+            user=user,
+            goal_type=Goal.GoalType.EMERGENCY,
+            is_active=True,
+            defaults={
+                "name": "Emergency Fund",
+                "target_amount": Decimal("210000.00"),
+                "priority": Goal.Priority.HIGH,
+                "initial_saved": Decimal("60000.00"),
+            },
+        )
+        laptop_goal, _ = Goal.objects.get_or_create(
+            user=user,
+            name="Laptop Upgrade",
+            defaults={
+                "goal_type": Goal.GoalType.GENERAL,
+                "target_amount": Decimal("90000.00"),
+                "target_date": date(*_shift_month(today.year, today.month, 8), 1),
+                "priority": Goal.Priority.MEDIUM,
+                "initial_saved": Decimal("20000.00"),
+            },
+        )
+        Goal.objects.get_or_create(
+            user=user,
+            name="Goa Trip",
+            defaults={
+                "goal_type": Goal.GoalType.TRAVEL,
+                "target_amount": Decimal("45000.00"),
+                "target_date": date(*_shift_month(today.year, today.month, 5), 1),
+                "priority": Goal.Priority.LOW,
+                "initial_saved": Decimal("10000.00"),
+            },
+        )
+
+        index_inv, _ = Investment.objects.get_or_create(
+            user=user,
+            name="Nifty 50 Index SIP",
+            defaults={
+                "category": Investment.CategoryChoice.INDEX,
+                "initial_invested": Decimal("80000.00"),
+                "current_value": Decimal("112000.00"),
+                "started_on": date(*_shift_month(today.year, today.month, -2), 1),
+            },
+        )
+        ppf_inv, _ = Investment.objects.get_or_create(
+            user=user,
+            name="PPF Account",
+            defaults={
+                "category": Investment.CategoryChoice.PPF,
+                "initial_invested": Decimal("50000.00"),
+                "current_value": Decimal("56500.00"),
+                "started_on": date(*_shift_month(today.year, today.month, -2), 1),
+            },
+        )
+
+        if not Transaction.objects.filter(user=user, kind=Transaction.Kind.TRANSFER).exists():
+            transfer_rows = []
+            for offset in (-2, -1, 0):
+                y, m = _shift_month(today.year, today.month, offset)
+                rep_day = min(5, today.day) if offset == 0 else 5
+                contrib_day = min(6, today.day) if offset == 0 else 6
+                transfer_rows.extend(
+                    [
+                        Transaction(
+                            user=user,
+                            kind=Transaction.Kind.TRANSFER,
+                            loan=car_loan,
+                            amount=car_loan.emi_amount,
+                            date=date(y, m, rep_day),
+                            description="Car Loan EMI",
+                        ),
+                        Transaction(
+                            user=user,
+                            kind=Transaction.Kind.TRANSFER,
+                            loan=edu_loan,
+                            amount=edu_loan.emi_amount,
+                            date=date(y, m, rep_day),
+                            description="Education Loan EMI",
+                        ),
+                        Transaction(
+                            user=user,
+                            kind=Transaction.Kind.TRANSFER,
+                            goal=emg_goal,
+                            amount=Decimal("8000.00"),
+                            date=date(y, m, contrib_day),
+                            description="Emergency fund monthly transfer",
+                        ),
+                        Transaction(
+                            user=user,
+                            kind=Transaction.Kind.TRANSFER,
+                            goal=laptop_goal,
+                            amount=Decimal("5000.00"),
+                            date=date(y, m, contrib_day),
+                            description="Laptop goal transfer",
+                        ),
+                        Transaction(
+                            user=user,
+                            kind=Transaction.Kind.TRANSFER,
+                            investment=index_inv,
+                            amount=Decimal("6000.00"),
+                            date=date(y, m, contrib_day),
+                            description="Monthly Index SIP",
+                        ),
+                        Transaction(
+                            user=user,
+                            kind=Transaction.Kind.TRANSFER,
+                            investment=ppf_inv,
+                            amount=Decimal("3000.00"),
+                            date=date(y, m, contrib_day),
+                            description="Monthly PPF contribution",
+                        ),
+                    ]
+                )
+            Transaction.objects.bulk_create(transfer_rows)
 
         self.stdout.write(self.style.SUCCESS("Demo data seeded for user 'demo'."))

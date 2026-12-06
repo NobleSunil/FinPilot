@@ -9,26 +9,60 @@
 </a>
 {% endblock %}
 {% block content %}
-{% if summary.has_transactions or summary.cash_balance %}
+{% if summary.has_transactions or summary.cash_balance or summary.total_debt_outstanding or summary.total_goal_saved or summary.total_investment_value %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+    {% include "components/summary_card.html" with label="Net Worth" value=summary.net_worth|inr icon="sparkles" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#0B1F3A]" subtext="Cash + goals + investments − debt" %}
+    {% include "components/summary_card.html" with label="Cash Balance" value=summary.cash_balance|inr icon="landmark" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Opening + income − expense − transfers" %}
+    {% include "components/summary_card.html" with label="Total Invested" value=summary.total_investment_value|inr icon="trending-up" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" subtext="Current portfolio value" %}
+    {% include "components/summary_card.html" with label="Debt Outstanding" value=summary.total_debt_outstanding|inr icon="credit-card" icon_bg="bg-slate-100 text-slate-700" subtext="Active loan principal remaining" %}
+  </div>
+
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    {% include "components/summary_card.html" with label="Cash Balance" value=summary.cash_balance|inr icon="landmark" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Opening balance + all net cashflow" %}
     {% include "components/summary_card.html" with label="Monthly Income" value=summary.income|inr icon="arrow-down-left" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
     {% include "components/summary_card.html" with label="Monthly Expense" value=summary.expense|inr icon="arrow-up-right" icon_bg="bg-slate-100 text-slate-700" %}
     {% if summary.surplus >= 0 %}
-      {% include "components/summary_card.html" with label="Monthly Surplus" value=summary.surplus|inr icon="wallet" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
+      {% include "components/summary_card.html" with label="Monthly Surplus" value=summary.surplus|inr icon="wallet" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" subtext="After loan interest paid" %}
     {% else %}
-      {% include "components/summary_card.html" with label="Monthly Deficit" value=summary.surplus|inr icon="wallet" icon_bg="bg-red-50 text-red-600" value_class="text-red-600" %}
+      {% include "components/summary_card.html" with label="Monthly Deficit" value=summary.surplus|inr icon="wallet" icon_bg="bg-red-50 text-red-600" value_class="text-red-600" subtext="After loan interest paid" %}
     {% endif %}
+    {% with cov_str=summary.emergency_coverage|stringformat:"s"|add:" mo" target_str="Target: "|add:summary.emergency_target_months|stringformat:"s"|add:" mo" %}
+      {% include "components/summary_card.html" with label="Emergency Coverage" value=cov_str icon="shield-check" icon_bg="bg-emerald-50 text-[#10B981]" subtext=target_str %}
+    {% endwith %}
   </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
     {% with rate_str=summary.savings_rate|stringformat:"s"|add:"%" %}
-      {% include "components/summary_card.html" with label="Savings Rate" value=rate_str icon="percent" icon_bg="bg-emerald-50 text-[#10B981]" %}
+      {% include "components/summary_card.html" with label="Savings Rate" value=rate_str icon="percent" icon_bg="bg-emerald-50 text-[#10B981]" subtext="Expenses + loan interest vs income" %}
     {% endwith %}
-    {% include "components/summary_card.html" with label="Essential Spending" value=summary.essential_spending|inr icon="shield-check" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Current month essential categories" %}
+    {% include "components/summary_card.html" with label="Essential Spending" value=summary.essential_spending|inr icon="receipt" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Current month essential categories" %}
     {% with util_str=summary.overall_budget_utilisation|stringformat:"s"|add:"%" %}
       {% include "components/summary_card.html" with label="Budget Utilisation" value=util_str icon="gauge" icon_bg="bg-slate-100 text-slate-700" subtext="Across budgeted categories this month" %}
     {% endwith %}
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200/90 p-5 mb-6 shadow-sm">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-semibold text-slate-900">Net Worth Breakdown</h2>
+      <span class="text-sm font-bold text-[#0B1F3A] tabular-nums">{{ summary.net_worth|inr }}</span>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs tabular-nums">
+      <div class="bg-slate-50 rounded-xl p-3">
+        <p class="text-slate-500">Cash Balance</p>
+        <p class="mt-1 text-sm font-semibold text-slate-900">{{ summary.cash_balance|inr }}</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3">
+        <p class="text-slate-500">Goals Saved</p>
+        <p class="mt-1 text-sm font-semibold text-[#10B981]">+{{ summary.total_goal_saved|inr }}</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3">
+        <p class="text-slate-500">Investments</p>
+        <p class="mt-1 text-sm font-semibold text-[#10B981]">+{{ summary.total_investment_value|inr }}</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3">
+        <p class="text-slate-500">Loan Outstanding</p>
+        <p class="mt-1 text-sm font-semibold text-red-600">-{{ summary.total_debt_outstanding|inr }}</p>
+      </div>
+    </div>
   </div>
 
   {{ summary.expense_by_category|json_script:"expense-chart-data" }}
