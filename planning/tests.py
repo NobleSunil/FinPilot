@@ -1,3 +1,4 @@
+import random
 from datetime import date
 from decimal import Decimal
 from unittest import TestCase
@@ -13,7 +14,21 @@ from django.utils import timezone
 from accounts.models import FinancialProfile
 from finance.models import Category, Goal, Investment, Loan, Transaction
 from finance.services import seed_default_categories
+from planning.calculators.allocation import (
+    AllocationConfig,
+    AllocationInput,
+    GoalInput,
+    LoanInput,
+    allocate,
+)
 from planning.calculators.basic import budget_utilisation, monthly_equivalent, savings_rate
+from planning.calculators.forecast import (
+    inflate,
+    project_net_worth,
+    required_retirement_corpus,
+    retirement,
+    scenario_projections,
+)
 from planning.calculators.goals import (
     emergency_coverage_months,
     months_to_goal,
@@ -27,6 +42,7 @@ from planning.calculators.loans import (
     prepayment_effect,
     simulate_strategy,
 )
+from planning.insights import generate_insights
 
 
 class CalculatorTests(TestCase):
@@ -362,3 +378,262 @@ class Phase2AIntegrationAndIsolationTests(DjangoTestCase):
         for url in urls:
             resp = self.client.get(url)
             self.assertEqual(resp.status_code, 200, f"Expected 200 for {url}")
+
+
+class Phase2BCalculatorTests(TestCase):
+    def test_inflate(self):
+        self.assertEqual(inflate(100_000, 6, 10), Decimal("179084.77"))
+
+    def test_project_net_worth_zero_return_and_scenarios(self):
+        rows = project_net_worth(
+            start_net_worth=100_000,
+            monthly_income=50_000,
+            monthly_expense=30_000,
+            years=2,
+            salary_growth_pct=0,
+            expense_growth_pct=0,
+            annual_return_pct=0,
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[-1]["net_worth"], Decimal("580000.00"))
+
+        scen = scenario_projections(100_000, 50_000, 30_000, 5, 5, 5, 1)
+        self.assertEqual(scen["conservative"]["rate_pct"], Decimal("0.00"))
+        self.assertLessEqual(
+            scen["conservative"]["rows"][-1]["net_worth"],
+            scen["moderate"]["rows"][-1]["net_worth"],
+        )
+        self.assertLessEqual(
+            scen["moderate"]["rows"][-1]["net_worth"],
+            scen["optimistic"]["rows"][-1]["net_worth"],
+        )
+
+    def test_retirement_formulas_and_round_trip(self):
+        # i == post_return == 6, expense_now 50000/mo, years_to_retire 0, R 25 -> 15,000,000.00
+        self.assertEqual(
+            required_retirement_corpus(50_000, 25, 6, 6),
+            Decimal("15000000.00"),
+        )
+        # Zero inflation and zero return -> expense * 12 * R
+        self.assertEqual(
+            required_retirement_corpus(40_000, 20, 0, 0),
+            Decimal("9600000.00"),
+        )
+        # retirement_age <= current_age raises ValueError
+        with self.assertRaises(ValueError):
+            retirement(50_000, 40, 40, 25, 6, 10, 7, 100_000, 10_000)
+
+        # Round trip: fv_lump(existing) + fv_sip(contribution + extra) within Rs 1
+        ret = retirement(
+            current_monthly_expense=40_000,
+            current_age=35,
+            retirement_age=45,
+            retirement_years=20,
+            inflation_pct=6,
+            pre_return_pct=10,
+            post_return_pct=7,
+            existing_savings=500_000,
+            monthly_contribution=15_000,
+        )
+        months = ret["years_to_retire"] * 12
+        recomputed = fv_lump(500_000, 10, months) + fv_sip(
+            Decimal("15000") + ret["extra_monthly_needed"], 10, months
+        )
+        self.assertLessEqual(abs(recomputed - ret["corpus_required"]), Decimal("1.00"))
+
+    def test_allocation_scenario_1_high_interest_debt_and_emergency(self):
+        res = allocate(
+            AllocationInput(
+                income=Decimal("100000"),
+                essentials=Decimal("40000"),
+                loans=[
+                    LoanInput(
+                        1, "Personal Loan", Decimal("10000"), Decimal("15"), Decimal("200000")
+                    )
+                ],
+                emergency_saved=Decimal("0"),
+                emergency_target=Decimal("240000"),
+                risk_level="moderate",
+                config=AllocationConfig(
+                    high_interest_threshold_pct=Decimal("12"),
+                    wants_pct=Decimal("20"),
+                    debt_share_pct=Decimal("60"),
+                ),
+            )
+        )
+        by_key = {ln.key: ln.amount for ln in res.lines}
+        self.assertFalse(res.is_deficit)
+        self.assertEqual(by_key["essentials"], Decimal("40000.00"))
+        self.assertEqual(by_key["mandatory_emis"], Decimal("10000.00"))
+        self.assertEqual(by_key["wants"], Decimal("20000.00"))
+        self.assertEqual(by_key["emergency_min"], Decimal("13333.33"))
+        self.assertEqual(by_key["debt_extra"], Decimal("10000.00"))
+        self.assertEqual(by_key["emergency_full"], Decimal("6666.67"))
+        self.assertEqual(by_key["investments_blocked"], Decimal("0.00"))
+        self.assertEqual(res.unallocated, Decimal("0.00"))
+        self.assertEqual(
+            sum((ln.amount for ln in res.lines), Decimal("0.00")) + res.unallocated,
+            Decimal("100000.00"),
+        )
+
+    def test_allocation_scenario_2_investing_unlocked(self):
+        res = allocate(
+            AllocationInput(
+                income=Decimal("100000"),
+                essentials=Decimal("40000"),
+                loans=[],
+                emergency_saved=Decimal("300000"),
+                emergency_target=Decimal("240000"),
+                goals=[GoalInput(1, "Laptop", 1, Decimal("100000"), Decimal("10000"))],
+                risk_level="moderate",
+            )
+        )
+        by_key = {ln.key: ln.amount for ln in res.lines}
+        self.assertEqual(by_key["wants"], Decimal("20000.00"))
+        self.assertEqual(by_key["goal_1"], Decimal("10000.00"))
+        self.assertEqual(by_key["invest_fd"], Decimal("4500.00"))
+        self.assertEqual(by_key["invest_ppf"], Decimal("6000.00"))
+        self.assertEqual(by_key["invest_index"], Decimal("10500.00"))
+        self.assertEqual(by_key["invest_mf"], Decimal("6000.00"))
+        self.assertEqual(by_key["invest_nps"], Decimal("3000.00"))
+        self.assertEqual(res.unallocated, Decimal("0.00"))
+
+    def test_allocation_scenario_3_deficit(self):
+        res = allocate(
+            AllocationInput(
+                income=Decimal("30000"),
+                essentials=Decimal("28000"),
+                loans=[LoanInput(1, "Car", Decimal("5000"), Decimal("10"), Decimal("100000"))],
+            )
+        )
+        self.assertTrue(res.is_deficit)
+        self.assertEqual(res.shortfall, Decimal("3000.00"))
+        self.assertEqual([ln.key for ln in res.lines], ["essentials", "mandatory_emis"])
+        self.assertEqual(
+            sum((ln.amount for ln in res.lines), Decimal("0.00")) + res.unallocated,
+            Decimal("30000.00"),
+        )
+
+    def test_allocation_randomised_invariants(self):
+        rng = random.Random(42)
+        for idx in range(20):
+            income = Decimal(rng.randint(15_000, 250_000))
+            essentials = Decimal(rng.randint(10_000, 90_000))
+            has_hi_loan = idx % 2 == 0
+            loans = (
+                [
+                    LoanInput(
+                        1,
+                        "Loan A",
+                        Decimal(rng.randint(2_000, 25_000)),
+                        Decimal("15.00" if has_hi_loan else "8.00"),
+                        Decimal(rng.randint(50_000, 400_000)),
+                    )
+                ]
+                if idx % 3 != 0
+                else []
+            )
+            emg_saved = Decimal(rng.randint(0, 150_000))
+            emg_target = essentials * Decimal("6")
+            goals = [
+                GoalInput(
+                    1,
+                    "Goal 1",
+                    rng.randint(1, 3),
+                    Decimal(rng.randint(10_000, 200_000)),
+                    Decimal(rng.randint(1_000, 20_000)),
+                )
+            ]
+            res = allocate(
+                AllocationInput(
+                    income=income,
+                    essentials=essentials,
+                    loans=loans,
+                    nonessential_recurring=Decimal(rng.randint(0, 15_000)),
+                    emergency_saved=emg_saved,
+                    emergency_target=emg_target,
+                    goals=goals,
+                    risk_level=rng.choice(["conservative", "moderate", "aggressive"]),
+                )
+            )
+            self.assertEqual(
+                sum((ln.amount for ln in res.lines), Decimal("0.00")) + res.unallocated,
+                income,
+            )
+            for ln in res.lines:
+                self.assertGreaterEqual(ln.amount, Decimal("0.00"))
+
+            inv_total = sum(
+                (ln.amount for ln in res.lines if ln.key.startswith("invest_")),
+                Decimal("0.00"),
+            )
+            by_key = {ln.key: ln.amount for ln in res.lines}
+            emg_final = emg_saved + by_key.get("emergency_min", Decimal("0")) + by_key.get(
+                "emergency_full", Decimal("0")
+            )
+            if emg_final < essentials:
+                self.assertEqual(inv_total, Decimal("0.00"))
+
+
+class InsightRuleTests(TestCase):
+    def test_empty_snapshot_does_not_crash(self):
+        res = generate_insights({})
+        self.assertEqual([i.rule_id for i in res], ["R11"])
+
+    def test_rules_r1_through_r11_fire_and_do_not_fire(self):
+        # Firing snapshot (triggers R1, R2(neg), R3, R4, R5, R6, R7, R8, R9, R11=off since tx>0)
+        firing = {
+            "month_income": Decimal("50000"),
+            "month_expense": Decimal("48000"),
+            "month_loan_interest": Decimal("4000"),
+            "tx_count_month": 5,
+            "budgets": [{"name": "Dining", "utilisation": Decimal("120.00")}],
+            "prior_3m_avg_expense": Decimal("30000"),
+            "top_increasing_category": "Dining",
+            "loans": [
+                {
+                    "name": "Credit Card",
+                    "outstanding": Decimal("100000"),
+                    "annual_rate": Decimal("18.00"),
+                    "emi": Decimal("22000"),
+                }
+            ],
+            "avg_monthly_essential": Decimal("25000"),
+            "emergency_coverage_months": Decimal("1.50"),
+            "emergency_target_months": 6,
+            "has_emergency_goal": True,
+            "goals": [{"name": "Car", "feasibility": "Stretch"}],
+            "nonessential_recurring_monthly": Decimal("8000"),
+            "top_nonessential_recurring": ["Streaming", "Gym"],
+            "investment_count": 1,
+        }
+        fired_ids = {i.rule_id for i in generate_insights(firing)}
+        for expected in ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"):
+            self.assertIn(expected, fired_ids)
+        self.assertNotIn("R10", fired_ids)
+        self.assertNotIn("R11", fired_ids)
+
+        # R10 fires when healthy + surplus + no hi-debt + 0 investments
+        r10_snap = {
+            "month_income": Decimal("80000"),
+            "month_expense": Decimal("40000"),
+            "month_loan_interest": Decimal("0"),
+            "tx_count_month": 4,
+            "budgets": [{"name": "Food", "utilisation": Decimal("60.00")}],
+            "prior_3m_avg_expense": Decimal("40000"),
+            "loans": [],
+            "avg_monthly_essential": Decimal("25000"),
+            "emergency_coverage_months": Decimal("6.50"),
+            "emergency_target_months": 6,
+            "has_emergency_goal": True,
+            "goals": [{"name": "Bike", "feasibility": "On track"}],
+            "nonessential_recurring_monthly": Decimal("2000"),
+            "investment_count": 0,
+        }
+        r10_insights = generate_insights(r10_snap)
+        r10_ids = {i.rule_id for i in r10_insights}
+        self.assertIn("R10", r10_ids)
+        self.assertIn("R2", r10_ids)
+        self.assertIn("R7", r10_ids)
+        for bad in ("R1", "R3", "R4", "R5", "R6", "R8", "R9", "R11"):
+            self.assertNotIn(bad, r10_ids)
