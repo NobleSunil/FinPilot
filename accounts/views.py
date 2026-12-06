@@ -87,11 +87,27 @@ def settings_view(request):
                 request.user.first_name = form.cleaned_data["first_name"]
                 request.user.email = form.cleaned_data["email"]
                 request.user.save(update_fields=["first_name", "email"])
-                profile.risk_level = form.cleaned_data["risk_level"]
-                profile.opening_balance = form.cleaned_data["opening_balance"]
-                profile.emergency_months = form.cleaned_data["emergency_months"]
-                profile.save(update_fields=["risk_level", "opening_balance", "emergency_months"])
-            messages.success(request, "Settings saved.")
+
+                profile_fields = [
+                    "risk_level",
+                    "opening_balance",
+                    "emergency_months",
+                    "high_interest_threshold_pct",
+                    "wants_pct",
+                    "debt_share_pct",
+                    "inflation_pct",
+                    "salary_growth_pct",
+                    "expense_growth_pct",
+                    "expected_return_pct",
+                    "post_retirement_return_pct",
+                    "current_age",
+                    "retirement_age",
+                    "retirement_years",
+                ]
+                for field_name in profile_fields:
+                    setattr(profile, field_name, form.cleaned_data[field_name])
+                profile.save(update_fields=profile_fields)
+            messages.success(request, "Settings and assumptions saved.")
             return redirect("settings")
     else:
         form = SettingsForm(
@@ -102,6 +118,17 @@ def settings_view(request):
                 "risk_level": profile.risk_level,
                 "opening_balance": profile.opening_balance,
                 "emergency_months": profile.emergency_months,
+                "high_interest_threshold_pct": profile.high_interest_threshold_pct,
+                "wants_pct": profile.wants_pct,
+                "debt_share_pct": profile.debt_share_pct,
+                "inflation_pct": profile.inflation_pct,
+                "salary_growth_pct": profile.salary_growth_pct,
+                "expense_growth_pct": profile.expense_growth_pct,
+                "expected_return_pct": profile.expected_return_pct,
+                "post_retirement_return_pct": profile.post_retirement_return_pct,
+                "current_age": profile.current_age,
+                "retirement_age": profile.retirement_age,
+                "retirement_years": profile.retirement_years,
             },
         )
     return render(request, "accounts/settings.html", {"form": form})

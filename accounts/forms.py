@@ -69,6 +69,27 @@ class OnboardingForm(forms.Form):
 
 
 class SettingsForm(forms.Form):
+    PROFILE_FIELDS = (
+        "first_name",
+        "email",
+        "risk_level",
+        "opening_balance",
+        "emergency_months",
+    )
+    ASSUMPTION_FIELDS = (
+        "high_interest_threshold_pct",
+        "wants_pct",
+        "debt_share_pct",
+        "inflation_pct",
+        "salary_growth_pct",
+        "expense_growth_pct",
+        "expected_return_pct",
+        "post_retirement_return_pct",
+        "current_age",
+        "retirement_age",
+        "retirement_years",
+    )
+
     first_name = forms.CharField(max_length=150, required=False, label="First Name")
     email = forms.EmailField(required=True, label="Email Address")
     risk_level = forms.ChoiceField(
@@ -89,9 +110,89 @@ class SettingsForm(forms.Form):
         help_text="Recommended range: 3–12 months of essential expenses.",
     )
 
+    high_interest_threshold_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("100.00"),
+        label="High-Interest Debt Threshold (% p.a.)",
+    )
+    wants_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("60.00"),
+        label="Wants Reserve (% of Income)",
+    )
+    debt_share_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("100.00"),
+        label="Extra Debt Share (% of Available)",
+    )
+    inflation_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Assumed Inflation (% p.a.)",
+    )
+    salary_growth_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Salary Growth (% p.a.)",
+    )
+    expense_growth_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Expense Growth (% p.a.)",
+    )
+    expected_return_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Pre-Retirement Return (% p.a.)",
+    )
+    post_retirement_return_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Post-Retirement Return (% p.a.)",
+    )
+    current_age = forms.IntegerField(
+        required=False,
+        min_value=16,
+        max_value=90,
+        label="Current Age (optional)",
+    )
+    retirement_age = forms.IntegerField(
+        required=False,
+        min_value=30,
+        max_value=80,
+        label="Target Retirement Age (optional)",
+    )
+    retirement_years = forms.IntegerField(
+        min_value=5,
+        max_value=50,
+        label="Years in Retirement",
+    )
+
     def __init__(self, *args, user=None, **kwargs):
         self.user = user
         super().__init__(*args, **kwargs)
+
+    def profile_bound_fields(self):
+        return [self[name] for name in self.PROFILE_FIELDS]
+
+    def assumption_bound_fields(self):
+        return [self[name] for name in self.ASSUMPTION_FIELDS]
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -101,3 +202,11 @@ class SettingsForm(forms.Form):
         if qs.exists():
             raise forms.ValidationError("Another account already uses this email.")
         return email
+
+    def clean(self):
+        cleaned = super().clean()
+        curr = cleaned.get("current_age")
+        ret = cleaned.get("retirement_age")
+        if curr is not None and ret is not None and ret <= curr:
+            self.add_error("retirement_age", "Retirement age must be greater than current age.")
+        return cleaned

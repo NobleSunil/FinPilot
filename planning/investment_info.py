@@ -16,6 +16,12 @@ EXPECTED_RETURNS: dict[str, Decimal] = {
     "NPS": Decimal("10.00"),
 }
 
+ALLOCATION_BY_RISK: dict[str, dict[str, int]] = {
+    "conservative": {"FD": 30, "RD": 20, "PPF": 30, "GSEC": 20},
+    "moderate": {"FD": 15, "PPF": 20, "INDEX": 35, "MF": 20, "NPS": 10},
+    "aggressive": {"INDEX": 40, "MF": 35, "NPS": 10, "PPF": 10, "FD": 5},
+}
+
 INVESTMENT_GUIDE: dict[str, dict[str, str]] = {
     "FD": {
         "label": "Fixed Deposit (FD)",
