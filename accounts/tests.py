@@ -138,3 +138,43 @@ class AuthAndOnboardingTests(TestCase):
 
         user.refresh_from_db()
         self.assertTrue(user.check_password("NewStrongPass456!"))
+
+    def test_case_insensitive_username_and_email_login_and_eye_toggle(self):
+        user = User.objects.create_user(
+            username="CaseUser",
+            email="caseuser@example.com",
+            password="Password123!",
+        )
+        FinancialProfile.objects.create(user=user, onboarding_completed=True)
+
+        login_get = self.client.get(reverse("login"))
+        self.assertContains(login_get, "data-toggle-password")
+        self.assertContains(login_get, "Username or Email")
+
+        # Case-insensitive username login
+        resp_user = self.client.post(
+            reverse("login"),
+            {"username": "caseuser", "password": "Password123!"},
+        )
+        self.assertRedirects(resp_user, reverse("dashboard"))
+        self.client.logout()
+
+        # Email login
+        resp_email = self.client.post(
+            reverse("login"),
+            {"username": "CaseUser@Example.com", "password": "Password123!"},
+        )
+        self.assertRedirects(resp_email, reverse("dashboard"))
+
+        # Case-insensitive username uniqueness on registration
+        dup_reg = self.client.post(
+            reverse("register"),
+            {
+                "username": "caseuser",
+                "email": "other@example.com",
+                "password1": "StrongPass123!",
+                "password2": "StrongPass123!",
+            },
+        )
+        self.assertEqual(dup_reg.status_code, 200)
+        self.assertContains(dup_reg, "This username is already taken.")

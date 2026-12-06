@@ -1,9 +1,28 @@
 from decimal import Decimal
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.db.models import Q
 
 from accounts.models import FinancialProfile, User
+
+
+class FinPilotAuthenticationForm(AuthenticationForm):
+    username = forms.CharField(
+        max_length=254,
+        label="Username or Email",
+        widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "username"}),
+    )
+
+    def clean_username(self):
+        identifier = self.cleaned_data.get("username", "").strip()
+        if identifier:
+            matched = User.objects.filter(
+                Q(username__iexact=identifier) | Q(email__iexact=identifier)
+            ).first()
+            if matched is not None:
+                return matched.username
+        return identifier
 
 
 class RegisterForm(UserCreationForm):
@@ -12,6 +31,12 @@ class RegisterForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("username", "email")
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("This username is already taken.")
+        return username
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

@@ -34,6 +34,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("click", (event) => {
+    const togglePwd = event.target.closest("[data-toggle-password]");
+    if (togglePwd) {
+      const wrapper = togglePwd.parentElement;
+      const input = wrapper ? wrapper.querySelector("input") : null;
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      togglePwd.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      togglePwd.setAttribute("aria-pressed", show ? "true" : "false");
+      togglePwd.innerHTML = `<i data-lucide="${show ? "eye-off" : "eye"}" class="w-4 h-4"></i>`;
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      return;
+    }
+
     const trigger = event.target.closest("[data-confirm-delete]");
     if (!trigger || !dialog || !deleteForm) return;
     event.preventDefault();
