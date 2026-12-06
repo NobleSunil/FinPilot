@@ -1,0 +1,8 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard — FinPilot{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+  <p class="text-sm text-slate-600">Welcome, {{ request.user.first_name|default:request.user.username }}.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}FinPilot — Personal Finance Clarity{% endblock %}
+{% block body %}
+<div class="min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="{% url 'landing' %}" class="flex items-center gap-2.5 font-semibold text-[#0B1F3A] text-lg">
+        <span class="w-8 h-8 rounded-lg bg-[#10B981] flex items-center justify-center text-white">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+        </span>
+        <span>FinPilot</span>
+      </a>
+      <div class="flex items-center gap-3">
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'dashboard' %}" class="px-4 py-2 rounded-lg bg-[#0B1F3A] text-white text-sm font-medium hover:bg-[#132D52] transition-colors">Go to Dashboard</a>
+        {% else %}
+          <a href="{% url 'login' %}" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors">Sign In</a>
+          <a href="{% url 'register' %}" class="px-4 py-2 rounded-lg bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-center">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid lg:grid-cols-2 gap-12 items-center">
+      <div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 mb-4">
+          Personal Finance Ledger &amp; Budgeting
+        </span>
+        <h1 class="text-4xl sm:text-5xl font-bold text-[#0B1F3A] tracking-tight leading-tight">
+          Know where every rupee goes, effortlessly.
+        </h1>
+        <p class="mt-4 text-lg text-slate-600 leading-relaxed">
+          Track income and expenses on a clean ledger, monitor monthly category budgets, and see your real cash balance and savings rate at a glance.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          {% if request.user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="px-6 py-3 rounded-xl bg-[#10B981] text-white font-medium hover:bg-[#059669] transition-colors">Open Dashboard</a>
+          {% else %}
+            <a href="{% url 'register' %}" class="px-6 py-3 rounded-xl bg-[#10B981] text-white font-medium hover:bg-[#059669] transition-colors">Create Free Account</a>
+            <a href="{% url 'login' %}" class="px-6 py-3 rounded-xl bg-white border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition-colors">Sign In</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="bg-[#0B1F3A] text-white rounded-2xl p-8 shadow-xl space-y-5">
+        <div class="flex items-center justify-between border-b border-white/10 pb-4">
+          <span class="text-sm text-slate-300">Monthly Snapshot</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-[#10B981]/20 text-[#10B981] font-medium">INR Ledger</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white/5 rounded-xl p-4">
+            <p class="text-xs text-slate-400">Cash Balance</p>
+            <p class="mt-1 text-2xl font-semibold">₹1,45,000.00</p>
+          </div>
+          <div class="bg-white/5 rounded-xl p-4">
+            <p class="text-xs text-slate-400">Savings Rate</p>
+            <p class="mt-1 text-2xl font-semibold text-[#10B981]">40.00%</p>
+          </div>
+        </div>
+        <p class="text-xs text-slate-400">Built on deterministic Decimal math, strict user data isolation, and clean category budgets.</p>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
