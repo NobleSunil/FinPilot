@@ -1,0 +1,109 @@
+{% extends "app_base.html" %}
+{% load currency_tags %}
+{% block title %}Forecast &amp; Retirement — FinPilot{% endblock %}
+{% block page_title %}Forecast &amp; Retirement{% endblock %}
+{% block header_actions %}
+<a href="{% url 'settings' %}" class="fp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium">
+  <i data-lucide="sliders" class="w-4 h-4 text-[#C5A572]"></i>
+  <span>Edit Assumptions</span>
+</a>
+{% endblock %}
+{% block content %}
+<p class="text-xs text-[#6E5D61] mb-4">
+  Illustrative, based on editable assumptions. Not financial advice. Net worth returns apply to positive balances only; loan interest is not modelled separately.
+</p>
+
+<div class="inline-flex items-center gap-1.5 p-1 rounded-full bg-[#FFFDF9] border border-[#C5A572]/60 mb-6 shadow-sm">
+  <button type="button" data-forecast-tab="net-worth" class="px-4 py-1.5 rounded-full text-sm font-semibold bg-[#800020] text-[#FAF7F0] transition-colors">
+    Net Worth Projection
+  </button>
+  <button type="button" data-forecast-tab="retirement" class="px-4 py-1.5 rounded-full text-sm font-semibold text-[#6E5D61] hover:text-[#800020] transition-colors">
+    Retirement Planner
+  </button>
+</div>
+
+<!-- Section 1: Net Worth Projection -->
+<section data-forecast-panel="net-worth" class="space-y-6">
+  <div class="fp-card p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div>
+        <h2 class="text-base font-semibold text-[#23191B]">Net Worth Trajectory</h2>
+        <p class="text-xs text-[#6E5D61]">Starting net worth: <strong class="text-[#800020]">{{ defaults.start_net_worth|inr }}</strong></p>
+      </div>
+    </div>
+    <form
+      hx-get="{% url 'forecast_net_worth' %}"
+      hx-target="#nw-projection-result"
+      hx-trigger="submit, change delay:150ms"
+      class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"
+    >
+      {% for field in nw_form %}
+        {% include "components/form_field.html" with field=field %}
+      {% endfor %}
+      <div class="sm:col-span-2 lg:col-span-3">
+        <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-sm font-medium">
+          Update Projection
+        </button>
+      </div>
+    </form>
+
+    <div id="nw-projection-result">
+      {% include "planning/partials/net_worth_projection.html" %}
+    </div>
+  </div>
+
+  <!-- Small Inflation Calculator -->
+  <div class="fp-card p-6">
+    <h2 class="text-base font-semibold text-[#23191B] mb-1">Inflation Impact Calculator</h2>
+    <p class="text-xs text-[#6E5D61] mb-4">See what today's expenses could cost in future rupees.</p>
+    <form
+      hx-get="{% url 'forecast_inflate' %}"
+      hx-target="#inflate-result"
+      hx-trigger="change, keyup delay:300ms, submit"
+      class="grid sm:grid-cols-3 gap-4 mb-4"
+    >
+      {% for field in inf_form %}
+        {% include "components/form_field.html" with field=field %}
+      {% endfor %}
+    </form>
+    <div id="inflate-result">
+      {% include "planning/partials/inflate_result.html" %}
+    </div>
+  </div>
+</section>
+
+<!-- Section 2: Retirement Planner -->
+<section data-forecast-panel="retirement" class="hidden space-y-6">
+  <div class="fp-card p-6">
+    <h2 class="text-base font-semibold text-[#23191B] mb-1">Retirement Corpus &amp; Savings Check</h2>
+    <p class="text-xs text-[#6E5D61] mb-4">Uses your current investment balance and monthly investment pace as editable defaults.</p>
+    <form
+      method="post"
+      action="{% url 'forecast_retirement' %}"
+      hx-post="{% url 'forecast_retirement' %}"
+      hx-target="#retirement-result"
+      class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"
+    >
+      {% csrf_token %}
+      {% for field in ret_form %}
+        {% include "components/form_field.html" with field=field %}
+      {% endfor %}
+      <div class="sm:col-span-2 lg:col-span-3">
+        <button type="submit" class="fp-btn-primary px-5 py-2.5 rounded-xl text-sm font-medium">
+          Calculate Retirement Plan
+        </button>
+      </div>
+    </form>
+
+    <div id="retirement-result">
+      {% if ret_ctx %}
+        {% include "planning/partials/retirement_result.html" %}
+      {% else %}
+        <div class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4 text-sm text-[#6E5D61]">
+          Enter your current age and target retirement age above (or save them in <a href="{% url 'settings' %}" class="text-[#800020] font-semibold underline">Settings</a>) and click <strong>Calculate Retirement Plan</strong>.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

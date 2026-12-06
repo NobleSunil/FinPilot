@@ -1,0 +1,68 @@
+{% load currency_tags %}
+{% if ret_errors %}
+<div class="fp-fade-in rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-[#800020] space-y-1">
+  {% for field, errs in ret_errors.items %}
+    <p><strong>{{ field }}:</strong> {{ errs|join:", " }}</p>
+  {% endfor %}
+</div>
+{% elif ret_ctx %}
+<div class="fp-fade-in space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4">
+    <div>
+      <p class="text-xs text-[#6E5D61]">Retirement Readiness ({{ ret_ctx.result.years_to_retire }} years to retire)</p>
+      <p class="text-sm font-semibold text-[#23191B] mt-0.5 tabular-nums">
+        Monthly expense at retirement: <span class="text-[#800020]">{{ ret_ctx.result.expense_at_retirement_monthly|inr }}/mo</span>
+      </p>
+    </div>
+    {% if ret_ctx.result.on_track %}
+    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-[#15803D] border border-emerald-200">On track</span>
+    {% else %}
+    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-[#800020] border border-rose-200">Behind</span>
+    {% endif %}
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
+    <div class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4">
+      <p class="text-xs text-[#6E5D61]">Corpus Required</p>
+      <p class="fp-display text-lg font-bold text-[#23191B] mt-1">{{ ret_ctx.result.corpus_required|inr }}</p>
+    </div>
+    <div class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4">
+      <p class="text-xs text-[#6E5D61]">Projected Corpus</p>
+      <p class="fp-display text-lg font-bold text-[#800020] mt-1">{{ ret_ctx.result.projected_corpus|inr }}</p>
+    </div>
+    <div class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4">
+      <p class="text-xs text-[#6E5D61]">Shortfall / Gap</p>
+      <p class="fp-display text-lg font-bold {% if ret_ctx.result.gap > 0 %}text-[#800020]{% else %}text-[#15803D]{% endif %} mt-1">{{ ret_ctx.result.gap|inr }}</p>
+    </div>
+    <div class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4">
+      <p class="text-xs text-[#6E5D61]">Extra Monthly Needed</p>
+      <p class="fp-display text-lg font-bold text-[#A68552] mt-1">{{ ret_ctx.result.extra_monthly_needed|inr }}/mo</p>
+    </div>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-[#C5A572]/45">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+        <tr>
+          <th class="px-4 py-2.5">Pre-Retirement Return Scenario</th>
+          <th class="px-4 py-2.5 text-right">Rate</th>
+          <th class="px-4 py-2.5 text-right">Projected Corpus</th>
+          <th class="px-4 py-2.5 text-right">Gap</th>
+          <th class="px-4 py-2.5 text-right">Extra Monthly</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+        {% for row in ret_ctx.scenarios %}
+        <tr class="fp-table-row">
+          <td class="px-4 py-2.5 font-medium text-[#23191B]">{{ row.label }}</td>
+          <td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.rate }}%</td>
+          <td class="px-4 py-2.5 text-right font-semibold text-[#23191B]">{{ row.projected_corpus|inr }}</td>
+          <td class="px-4 py-2.5 text-right {% if row.gap > 0 %}text-[#800020]{% else %}text-[#15803D]{% endif %}">{{ row.gap|inr }}</td>
+          <td class="px-4 py-2.5 text-right font-medium text-[#A68552]">{{ row.extra_monthly_needed|inr }}/mo</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

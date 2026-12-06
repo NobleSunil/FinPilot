@@ -21,6 +21,7 @@ from finance.services import (
 )
 from planning.calculators.allocation import allocate
 from planning.calculators.basic import budget_utilisation
+from planning.calculators.forecast import inflate, retirement, scenario_projections
 from planning.calculators.goals import (
     emergency_coverage_months,
     emergency_target,
@@ -30,10 +31,23 @@ from planning.calculators.goals import (
 from planning.calculators.growth import fv_sip, gain_pct, scenarios
 from planning.calculators.loans import emi as calculate_emi
 from planning.calculators.loans import prepayment_effect, simulate_strategy
-from planning.forms import GoalForm, InvestmentForm, LoanForm, TransferContributionForm
+from planning.forms import (
+    GoalForm,
+    InflationCalcForm,
+    InvestmentForm,
+    LoanForm,
+    NetWorthForecastForm,
+    RetirementForecastForm,
+    TransferContributionForm,
+)
 from planning.investment_info import EXPECTED_RETURNS, INVESTMENT_GUIDE
 from planning.models import AllocationPlan
-from planning.services import actual_vs_plan, allocation_inputs, goal_feasibility
+from planning.services import (
+    actual_vs_plan,
+    allocation_inputs,
+    forecast_defaults,
+    goal_feasibility,
+)
 
 
 def _add_months(start: date, months: int) -> date:
@@ -824,3 +838,188 @@ def allocation_save_view(request):
     )
     messages.success(request, f"Saved allocation plan for {month_first:%B %Y}.")
     return redirect("allocation")
+
+
+def _build_nw_context(start_nw: Decimal, data: dict) -> dict:
+    scen = scenario_projections(
+        start_net_worth=start_nw,
+        monthly_income=data["monthly_income"],
+        monthly_expense=data["monthly_expense"],
+        years=data["years"],
+        salary_growth_pct=data["salary_growth_pct"],
+        expense_growth_pct=data["expense_growth_pct"],
+        annual_return_pct=data["annual_return_pct"],
+    )
+    years = data["years"]
+    milestone_years = [y for y in (5, 10, 20) if y <= years]
+    if years not in milestone_years:
+        milestone_years.append(years)
+
+    milestones = []
+    for y in milestone_years:
+        milestones.append(
+            {
+                "year": y,
+                "conservative": scen["conservative"]["rows"][y - 1]["net_worth"],
+                "moderate": scen["moderate"]["rows"][y - 1]["net_worth"],
+                "optimistic": scen["optimistic"]["rows"][y - 1]["net_worth"],
+            }
+        )
+
+    chart_data = {
+        "labels": [f"Yr {r['year']}" for r in scen["moderate"]["rows"]],
+        "conservative": [float(r["net_worth"]) for r in scen["conservative"]["rows"]],
+        "moderate": [float(r["net_worth"]) for r in scen["moderate"]["rows"]],
+        "optimistic": [float(r["net_worth"]) for r in scen["optimistic"]["rows"]],
+    }
+    return {"scenarios": scen, "milestones": milestones, "chart_data": chart_data}
+
+
+def _build_retirement_context(data: dict) -> dict:
+    base_rate = data["pre_return_pct"]
+    two = Decimal("2")
+    scen_rates = [
+        ("Conservative", max(Decimal("0.00"), base_rate - two)),
+        ("Moderate", max(Decimal("0.00"), base_rate)),
+        ("Optimistic", max(Decimal("0.00"), base_rate + two)),
+    ]
+    base_res = retirement(
+        current_monthly_expense=data["monthly_expense"],
+        current_age=data["current_age"],
+        retirement_age=data["retirement_age"],
+        retirement_years=data["retirement_years"],
+        inflation_pct=data["inflation_pct"],
+        pre_return_pct=base_rate,
+        post_return_pct=data["post_return_pct"],
+        existing_savings=data["existing_savings"],
+        monthly_contribution=data["monthly_contribution"],
+    )
+    scen_rows = []
+    for label, rate in scen_rates:
+        r = retirement(
+            current_monthly_expense=data["monthly_expense"],
+            current_age=data["current_age"],
+            retirement_age=data["retirement_age"],
+            retirement_years=data["retirement_years"],
+            inflation_pct=data["inflation_pct"],
+            pre_return_pct=rate,
+            post_return_pct=data["post_return_pct"],
+            existing_savings=data["existing_savings"],
+            monthly_contribution=data["monthly_contribution"],
+        )
+        scen_rows.append({"label": label, "rate": rate, **r})
+    return {"result": base_res, "scenarios": scen_rows}
+
+
+@onboarding_required
+def forecast_view(request):
+    defaults = forecast_defaults(request.user)
+    nw_initial = {
+        "years": 20,
+        "monthly_income": defaults["monthly_income"],
+        "monthly_expense": defaults["monthly_expense"],
+        "salary_growth_pct": defaults["salary_growth_pct"],
+        "expense_growth_pct": defaults["expense_growth_pct"],
+        "annual_return_pct": defaults["expected_return_pct"],
+    }
+    nw_form = NetWorthForecastForm(initial=nw_initial)
+    nw_ctx = _build_nw_context(defaults["start_net_worth"], nw_initial)
+
+    ret_initial = {
+        "current_age": defaults["current_age"],
+        "retirement_age": defaults["retirement_age"],
+        "retirement_years": defaults["retirement_years"],
+        "monthly_expense": defaults["monthly_expense"] or Decimal("30000.00"),
+        "inflation_pct": defaults["inflation_pct"],
+        "pre_return_pct": defaults["expected_return_pct"],
+        "post_return_pct": defaults["post_retirement_return_pct"],
+        "existing_savings": defaults["existing_investment_value"],
+        "monthly_contribution": defaults["avg_investment_contribution"],
+    }
+    ret_form = RetirementForecastForm(initial=ret_initial)
+    ret_ctx = None
+    if (
+        defaults["current_age"] is not None
+        and defaults["retirement_age"] is not None
+        and defaults["retirement_age"] > defaults["current_age"]
+        and ret_initial["monthly_expense"] > Decimal("0.00")
+    ):
+        ret_ctx = _build_retirement_context(ret_initial)
+
+    inf_initial = {
+        "amount": Decimal("100000.00"),
+        "inflation_pct": defaults["inflation_pct"],
+        "years": 10,
+    }
+    inf_form = InflationCalcForm(initial=inf_initial)
+    inf_value = inflate(inf_initial["amount"], inf_initial["inflation_pct"], inf_initial["years"])
+
+    return render(
+        request,
+        "planning/forecast.html",
+        {
+            "defaults": defaults,
+            "nw_form": nw_form,
+            "nw_ctx": nw_ctx,
+            "ret_form": ret_form,
+            "ret_ctx": ret_ctx,
+            "inf_form": inf_form,
+            "inf_value": inf_value,
+            "inf_years": inf_initial["years"],
+            "inf_amount": inf_initial["amount"],
+        },
+    )
+
+
+@onboarding_required
+def forecast_net_worth_view(request):
+    defaults = forecast_defaults(request.user)
+    form = NetWorthForecastForm(request.GET or None)
+    if form.is_valid():
+        ctx = _build_nw_context(defaults["start_net_worth"], form.cleaned_data)
+        return render(
+            request,
+            "planning/partials/net_worth_projection.html",
+            {"nw_ctx": ctx, "form_errors": None},
+        )
+    return render(
+        request,
+        "planning/partials/net_worth_projection.html",
+        {"nw_ctx": None, "form_errors": form.errors},
+    )
+
+
+@onboarding_required
+def forecast_retirement_view(request):
+    data_source = request.POST if request.method == "POST" else request.GET
+    form = RetirementForecastForm(data_source or None)
+    if form.is_valid():
+        ctx = _build_retirement_context(form.cleaned_data)
+        return render(
+            request,
+            "planning/partials/retirement_result.html",
+            {"ret_ctx": ctx, "ret_errors": None},
+        )
+    return render(
+        request,
+        "planning/partials/retirement_result.html",
+        {"ret_ctx": None, "ret_errors": form.errors},
+    )
+
+
+@onboarding_required
+def forecast_inflate_view(request):
+    form = InflationCalcForm(request.GET or None)
+    if form.is_valid():
+        d = form.cleaned_data
+        val = inflate(d["amount"], d["inflation_pct"], d["years"])
+        return render(
+            request,
+            "planning/partials/inflate_result.html",
+            {"inf_value": val, "inf_years": d["years"], "inf_amount": d["amount"]},
+        )
+    return render(
+        request,
+        "planning/partials/inflate_result.html",
+        {"inf_errors": form.errors},
+    )

@@ -110,3 +110,111 @@ class InvestmentForm(forms.ModelForm):
             "initial_invested": "Amount invested before tracking (not part of opening balance).",
             "current_value": "Optional manual current market/maturity value.",
         }
+
+
+class NetWorthForecastForm(forms.Form):
+    years = forms.IntegerField(min_value=1, max_value=40, initial=20, label="Horizon (Years)")
+    monthly_income = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        label="Monthly Income (₹)",
+    )
+    monthly_expense = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        label="Monthly Expense (₹)",
+    )
+    salary_growth_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Income Growth (% p.a.)",
+    )
+    expense_growth_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Expense Growth (% p.a.)",
+    )
+    annual_return_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Expected Return (% p.a.)",
+    )
+
+
+class RetirementForecastForm(forms.Form):
+    current_age = forms.IntegerField(min_value=16, max_value=90, label="Current Age")
+    retirement_age = forms.IntegerField(min_value=30, max_value=80, label="Retirement Age")
+    retirement_years = forms.IntegerField(min_value=5, max_value=50, label="Years in Retirement")
+    monthly_expense = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("1.00"),
+        label="Current Monthly Expense (₹)",
+    )
+    inflation_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Inflation (% p.a.)",
+    )
+    pre_return_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Pre-Retirement Return (%)",
+    )
+    post_return_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Post-Retirement Return (%)",
+    )
+    existing_savings = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        label="Existing Retirement Savings (₹)",
+    )
+    monthly_contribution = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        label="Monthly Contribution (₹)",
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        curr = cleaned.get("current_age")
+        ret = cleaned.get("retirement_age")
+        if curr is not None and ret is not None and ret <= curr:
+            self.add_error("retirement_age", "Retirement age must be greater than current age.")
+        return cleaned
+
+
+class InflationCalcForm(forms.Form):
+    amount = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        initial=Decimal("100000.00"),
+        label="Amount Today (₹)",
+    )
+    inflation_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0.00"),
+        max_value=Decimal("30.00"),
+        label="Inflation (% p.a.)",
+    )
+    years = forms.IntegerField(min_value=1, max_value=60, initial=10, label="Years Ahead")

@@ -1,0 +1,11 @@
+{% load currency_tags %}
+{% if inf_errors %}
+<p class="text-xs text-[#800020]">Enter valid non-negative amount, inflation rate, and years.</p>
+{% else %}
+<div class="fp-fade-in rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4 flex flex-wrap items-center justify-between gap-3 tabular-nums">
+  <span class="text-sm text-[#6E5D61]">
+    <strong class="text-[#23191B]">{{ inf_amount|inr }}</strong> today will cost roughly
+  </span>
+  <span class="fp-display text-xl font-bold text-[#800020]">{{ inf_value|inr }} <span class="text-xs font-normal text-[#6E5D61]">in {{ inf_years }} yr(s)</span></span>
+</div>
+{% endif %}

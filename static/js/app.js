@@ -299,9 +299,31 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   renderInvestmentProjectionChart();
+  renderNetWorthForecastChart();
+
+  const tabButtons = document.querySelectorAll("[data-forecast-tab]");
+  const tabPanels = document.querySelectorAll("[data-forecast-panel]");
+  if (tabButtons.length && tabPanels.length) {
+    const activateTab = (targetName) => {
+      tabButtons.forEach((btn) => {
+        const active = btn.getAttribute("data-forecast-tab") === targetName;
+        btn.classList.toggle("fp-pill-link-active", active);
+        btn.classList.toggle("bg-[#800020]", active);
+        btn.classList.toggle("text-[#FAF7F0]", active);
+        btn.classList.toggle("text-[#6E5D61]", !active);
+      });
+      tabPanels.forEach((panel) => {
+        panel.classList.toggle("hidden", panel.getAttribute("data-forecast-panel") !== targetName);
+      });
+    };
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.getAttribute("data-forecast-tab")));
+    });
+  }
 });
 
 let projectionChartInstance = null;
+let nwForecastChartInstance = null;
 
 function renderInvestmentProjectionChart() {
   if (!window.Chart) return;
@@ -383,4 +405,79 @@ document.addEventListener("htmx:afterSwap", () => {
     window.lucide.createIcons();
   }
   renderInvestmentProjectionChart();
+  renderNetWorthForecastChart();
 });
+
+function renderNetWorthForecastChart() {
+  if (!window.Chart) return;
+  const canvas = document.getElementById("nw-forecast-chart");
+  const dataEl = document.getElementById("nw-chart-data");
+  if (!canvas || !dataEl) return;
+  if (nwForecastChartInstance) {
+    nwForecastChartInstance.destroy();
+  }
+  const data = JSON.parse(dataEl.textContent);
+  nwForecastChartInstance = new window.Chart(canvas, {
+    type: "line",
+    data: {
+      labels: data.labels,
+      datasets: [
+        {
+          label: "Conservative",
+          data: data.conservative,
+          borderColor: "#6E5D61",
+          backgroundColor: "rgba(110, 93, 97, 0.08)",
+          borderWidth: 2,
+          pointRadius: 2,
+          tension: 0.28,
+        },
+        {
+          label: "Moderate",
+          data: data.moderate,
+          borderColor: "#C5A572",
+          backgroundColor: "rgba(197, 165, 114, 0.14)",
+          borderWidth: 2.5,
+          pointRadius: 2.5,
+          tension: 0.28,
+        },
+        {
+          label: "Optimistic",
+          data: data.optimistic,
+          borderColor: "#800020",
+          backgroundColor: "rgba(128, 0, 32, 0.12)",
+          borderWidth: 2.5,
+          fill: true,
+          pointRadius: 2.5,
+          tension: 0.28,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { boxWidth: 10, padding: 12, usePointStyle: true },
+        },
+        tooltip: {
+          backgroundColor: "#5C0017",
+          borderColor: "#C5A572",
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: (ctx) => ` ${ctx.dataset.label}: ${formatInrTooltip(ctx.parsed.y)}`,
+          },
+        },
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          grid: { color: "rgba(197, 165, 114, 0.22)" },
+          ticks: { callback: (val) => formatInrTooltip(val) },
+        },
+      },
+    },
+  });
+}

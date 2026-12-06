@@ -1,0 +1,38 @@
+{% load currency_tags %}
+{% if form_errors %}
+<div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-[#800020]">
+  {% for field, errs in form_errors.items %}
+    <p><strong>{{ field }}:</strong> {{ errs|join:", " }}</p>
+  {% endfor %}
+</div>
+{% elif nw_ctx %}
+{{ nw_ctx.chart_data|json_script:"nw-chart-data" }}
+<div class="fp-fade-in grid lg:grid-cols-3 gap-6 items-start">
+  <div class="lg:col-span-2 h-72 bg-[#FAF7F0] rounded-xl border border-[#C5A572]/45 p-3">
+    <canvas id="nw-forecast-chart"></canvas>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-[#C5A572]/45">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+        <tr>
+          <th class="px-3 py-2.5">Year</th>
+          <th class="px-3 py-2.5 text-right">Conservative</th>
+          <th class="px-3 py-2.5 text-right">Moderate</th>
+          <th class="px-3 py-2.5 text-right">Optimistic</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#C5A572]/20 tabular-nums text-xs">
+        {% for row in nw_ctx.milestones %}
+        <tr class="fp-table-row">
+          <td class="px-3 py-2.5 font-semibold text-[#23191B]">Yr {{ row.year }}</td>
+          <td class="px-3 py-2.5 text-right text-[#6E5D61]">{{ row.conservative|inr }}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-[#A68552]">{{ row.moderate|inr }}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-[#800020]">{{ row.optimistic|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
