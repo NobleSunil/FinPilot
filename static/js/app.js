@@ -44,6 +44,104 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     dialog.showModal();
   });
+
+  const kindsDataEl = document.getElementById("category-kinds-data");
+  const kindSelect = document.querySelector('select[name="kind"]');
+  const categorySelect = document.querySelector('select[name="category"]');
+  if (kindsDataEl && kindSelect && categorySelect) {
+    const categoryKinds = JSON.parse(kindsDataEl.textContent);
+    const syncCategories = () => {
+      const activeKind = kindSelect.value;
+      Array.from(categorySelect.options).forEach((option) => {
+        if (!option.value) return;
+        const matches = !activeKind || categoryKinds[option.value] === activeKind;
+        option.hidden = !matches;
+        option.disabled = !matches;
+      });
+      const selected = categorySelect.options[categorySelect.selectedIndex];
+      if (selected && selected.disabled) {
+        categorySelect.value = "";
+      }
+    };
+    syncCategories();
+    kindSelect.addEventListener("change", syncCategories);
+  }
+
+  if (window.Chart) {
+    const expenseEl = document.getElementById("expense-doughnut");
+    const expenseDataEl = document.getElementById("expense-chart-data");
+    if (expenseEl && expenseDataEl) {
+      const data = JSON.parse(expenseDataEl.textContent);
+      if (data.labels && data.labels.length > 0) {
+        new window.Chart(expenseEl, {
+          type: "doughnut",
+          data: {
+            labels: data.labels,
+            datasets: [
+              {
+                data: data.values,
+                backgroundColor: [
+                  "#0B1F3A",
+                  "#10B981",
+                  "#3B82F6",
+                  "#F59E0B",
+                  "#8B5CF6",
+                  "#EC4899",
+                  "#14B8A6",
+                  "#64748B",
+                ],
+                borderWidth: 2,
+                borderColor: "#FFFFFF",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } },
+            },
+          },
+        });
+      }
+    }
+
+    const cashflowEl = document.getElementById("cashflow-bar");
+    const cashflowDataEl = document.getElementById("cashflow-chart-data");
+    if (cashflowEl && cashflowDataEl) {
+      const data = JSON.parse(cashflowDataEl.textContent);
+      new window.Chart(cashflowEl, {
+        type: "bar",
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: "Income",
+              data: data.income,
+              backgroundColor: "#10B981",
+              borderRadius: 6,
+            },
+            {
+              label: "Expense",
+              data: data.expense,
+              backgroundColor: "#0B1F3A",
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true },
+          },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, padding: 14 } },
+          },
+        },
+      });
+    }
+  }
 });
 
 document.addEventListener("htmx:afterSwap", () => {

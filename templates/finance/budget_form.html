@@ -1,0 +1,19 @@
+{% extends "app_base.html" %}
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Budget — FinPilot{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Budget{% else %}Add Budget{% endif %}{% endblock %}
+{% block content %}
+<div class="max-w-lg bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      {% include "components/form_field.html" with field=field %}
+    {% endfor %}
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+        {% if is_edit %}Save Changes{% else %}Save Budget{% endif %}
+      </button>
+      <a href="{% url 'budget_list' %}" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

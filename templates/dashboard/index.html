@@ -1,8 +1,60 @@
 {% extends "app_base.html" %}
+{% load currency_tags %}
 {% block title %}Dashboard — FinPilot{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard · {{ summary.month_label }}{% endblock %}
+{% block header_actions %}
+<a href="{% url 'transaction_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+  <i data-lucide="plus" class="w-4 h-4"></i>
+  <span>Add Transaction</span>
+</a>
+{% endblock %}
 {% block content %}
-<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-  <p class="text-sm text-slate-600">Welcome, {{ request.user.first_name|default:request.user.username }}.</p>
-</div>
+{% if summary.has_transactions or summary.cash_balance %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    {% include "components/summary_card.html" with label="Cash Balance" value=summary.cash_balance|inr icon="landmark" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Opening balance + all net cashflow" %}
+    {% include "components/summary_card.html" with label="Monthly Income" value=summary.income|inr icon="arrow-down-left" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
+    {% include "components/summary_card.html" with label="Monthly Expense" value=summary.expense|inr icon="arrow-up-right" icon_bg="bg-slate-100 text-slate-700" %}
+    {% if summary.surplus >= 0 %}
+      {% include "components/summary_card.html" with label="Monthly Surplus" value=summary.surplus|inr icon="wallet" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
+    {% else %}
+      {% include "components/summary_card.html" with label="Monthly Deficit" value=summary.surplus|inr icon="wallet" icon_bg="bg-red-50 text-red-600" value_class="text-red-600" %}
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+    {% with rate_str=summary.savings_rate|stringformat:"s"|add:"%" %}
+      {% include "components/summary_card.html" with label="Savings Rate" value=rate_str icon="percent" icon_bg="bg-emerald-50 text-[#10B981]" %}
+    {% endwith %}
+    {% include "components/summary_card.html" with label="Essential Spending" value=summary.essential_spending|inr icon="shield-check" icon_bg="bg-slate-100 text-[#0B1F3A]" subtext="Current month essential categories" %}
+    {% with util_str=summary.overall_budget_utilisation|stringformat:"s"|add:"%" %}
+      {% include "components/summary_card.html" with label="Budget Utilisation" value=util_str icon="gauge" icon_bg="bg-slate-100 text-slate-700" subtext="Across budgeted categories this month" %}
+    {% endwith %}
+  </div>
+
+  {{ summary.expense_by_category|json_script:"expense-chart-data" }}
+  {{ summary.six_month_series|json_script:"cashflow-chart-data" }}
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-900 mb-4">Expense by Category ({{ summary.month_label }})</h2>
+      {% if summary.expense_by_category.labels %}
+      <div class="h-72">
+        <canvas id="expense-doughnut"></canvas>
+      </div>
+      {% else %}
+      <p class="text-sm text-slate-500 py-12 text-center">No expenses recorded for {{ summary.month_label }} yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-900 mb-4">Income vs Expense (Last 6 Months)</h2>
+      <div class="h-72">
+        <canvas id="cashflow-bar"></canvas>
+      </div>
+    </div>
+  </div>
+{% else %}
+  {% url 'transaction_create' as create_tx_url %}
+  {% include "components/empty_state.html" with icon="compass" title="Your FinPilot dashboard is ready" description="Record your first income or expense transaction to unlock monthly cashflow, savings rate, and charts." action_url=create_tx_url action_label="Add First Transaction" %}
+{% endif %}
 {% endblock %}

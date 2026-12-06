@@ -1,0 +1,45 @@
+{% extends "app_base.html" %}
+{% block title %}Transactions — FinPilot{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block header_actions %}
+<a href="{% url 'transaction_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+  <i data-lucide="plus" class="w-4 h-4"></i>
+  <span>Add Transaction</span>
+</a>
+{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-sm">
+  <form
+    method="get"
+    action="{% url 'transaction_list' %}"
+    hx-get="{% url 'transaction_list' %}"
+    hx-target="#transactions-table-container"
+    hx-push-url="true"
+    hx-trigger="change, keyup delay:300ms from:input[name='q'], submit"
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+  >
+    <input type="text" name="q" value="{{ filters.q }}" placeholder="Search description..." class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981]">
+    <select name="kind" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981]">
+      <option value="">All Kinds</option>
+      <option value="expense" {% if filters.kind == 'expense' %}selected{% endif %}>Expense</option>
+      <option value="income" {% if filters.kind == 'income' %}selected{% endif %}>Income</option>
+      <option value="transfer" {% if filters.kind == 'transfer' %}selected{% endif %}>Transfer</option>
+    </select>
+    <select name="category" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981]">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat.id }}" {% if filters.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }} ({{ cat.get_kind_display }})</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="date_from" value="{{ filters.date_from }}" aria-label="Date from" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981]">
+    <div class="flex gap-2">
+      <input type="date" name="date_to" value="{{ filters.date_to }}" aria-label="Date to" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981]">
+      <a href="{% url 'transaction_list' %}" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div id="transactions-table-container">
+  {% include "finance/partials/transaction_table.html" %}
+</div>
+{% endblock %}

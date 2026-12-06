@@ -20,6 +20,15 @@
 
   <div class="space-y-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-900">Categories</h2>
+      <p class="mt-1 text-sm text-slate-600 mb-4">Manage your income and expense categories.</p>
+      <a href="{% url 'category_list' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+        <i data-lucide="tags" class="w-4 h-4"></i>
+        <span>Manage Categories</span>
+      </a>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
       <h2 class="text-base font-semibold text-slate-900">Security</h2>
       <p class="mt-1 text-sm text-slate-600 mb-4">Update your account password.</p>
       <a href="{% url 'password_change' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
@@ -27,7 +36,6 @@
         <span>Change Password</span>
       </a>
     </div>
-    {% block settings_extra_cards %}{% endblock %}
   </div>
 </div>
 {% endblock %}

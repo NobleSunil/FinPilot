@@ -6,5 +6,6 @@ from dashboard.views import dashboard_view
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
+    path("", include("finance.urls")),
     path("dashboard/", dashboard_view, name="dashboard"),
 ]

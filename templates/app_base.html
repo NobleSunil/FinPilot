@@ -28,8 +28,19 @@
       <div>
         <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Manage</p>
         <div class="space-y-1">
-          {% block sidebar_manage_links %}{% endblock %}
-          <a href="{% url 'settings' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+          <a href="{% url 'transaction_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if 'transaction' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+            <span>Transactions</span>
+          </a>
+          <a href="{% url 'budget_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if 'budget' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>Budgets</span>
+          </a>
+          <a href="{% url 'recurring_list' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if 'recurring' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+            <span>Recurring</span>
+          </a>
+          <a href="{% url 'settings' %}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' or 'category' in request.resolver_match.url_name %}bg-white/10 text-white font-medium{% else %}text-slate-300 hover:bg-white/5 hover:text-white{% endif %}">
             <i data-lucide="settings" class="w-4 h-4"></i>
             <span>Settings</span>
           </a>

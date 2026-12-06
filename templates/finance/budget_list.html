@@ -1,0 +1,80 @@
+{% extends "app_base.html" %}
+{% load currency_tags %}
+{% block title %}Budgets — FinPilot{% endblock %}
+{% block page_title %}Budgets{% endblock %}
+{% block header_actions %}
+<a href="{% url 'budget_create' %}?month={{ month_param }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+  <i data-lucide="plus" class="w-4 h-4"></i>
+  <span>Add Budget</span>
+</a>
+{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+  <form method="get" class="flex items-center gap-3">
+    <label for="month-picker" class="text-sm font-medium text-slate-700">Month</label>
+    <input id="month-picker" type="month" name="month" value="{{ month_param }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981]">
+    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#0B1F3A] text-white text-sm font-medium hover:bg-[#132D52] transition-colors">View</button>
+  </form>
+  <div class="text-sm text-slate-600">
+    Total Limit: <span class="font-semibold text-slate-900">{{ summary.total_limit|inr }}</span>
+    <span class="mx-2 text-slate-300">|</span>
+    Total Spent: <span class="font-semibold text-slate-900">{{ summary.total_spent|inr }}</span>
+    <span class="mx-2 text-slate-300">|</span>
+    Overall: <span class="font-semibold {% if summary.total_utilisation > 100 %}text-red-600{% elif summary.total_utilisation >= 80 %}text-amber-600{% else %}text-[#10B981]{% endif %}">{{ summary.total_utilisation }}%</span>
+  </div>
+</div>
+
+{% if summary.rows %}
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-3 font-semibold">Category</th>
+          <th class="px-4 py-3 font-semibold text-right">Limit</th>
+          <th class="px-4 py-3 font-semibold text-right">Spent</th>
+          <th class="px-4 py-3 font-semibold w-56">Utilisation</th>
+          <th class="px-4 py-3 font-semibold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for row in summary.rows %}
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-4 py-3 font-medium text-slate-900">{{ row.category.name }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap text-slate-700">{{ row.limit_amount|inr }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap font-medium text-slate-900">{{ row.spent|inr }}</td>
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-3">
+              <div class="flex-1">{% include "components/progress_bar.html" with percent=row.utilisation %}</div>
+              <span class="text-xs font-semibold w-14 text-right {% if row.utilisation > 100 %}text-red-600{% elif row.utilisation >= 80 %}text-amber-600{% else %}text-[#10B981]{% endif %}">{{ row.utilisation }}%</span>
+            </div>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+            <a href="{% url 'budget_edit' row.budget.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
+            <button
+              type="button"
+              data-confirm-delete
+              data-delete-url="{% url 'budget_delete' row.budget.pk %}"
+              data-delete-message="Delete budget for '{{ row.category.name }}'?"
+              class="text-red-600 hover:text-red-700 font-medium"
+            >Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-slate-50 border-t border-slate-200 text-xs font-semibold text-slate-800">
+        <tr>
+          <td class="px-4 py-3">Total</td>
+          <td class="px-4 py-3 text-right">{{ summary.total_limit|inr }}</td>
+          <td class="px-4 py-3 text-right">{{ summary.total_spent|inr }}</td>
+          <td colspan="2" class="px-4 py-3">{{ summary.total_utilisation }}% utilised</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% else %}
+  {% url 'budget_create' as create_budget_url %}
+  {% include "components/empty_state.html" with icon="wallet" title="No budgets for this month" description="Set spending limits for your expense categories to track monthly utilisation." action_url=create_budget_url action_label="Add Budget" %}
+{% endif %}
+{% endblock %}

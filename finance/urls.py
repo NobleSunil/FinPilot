@@ -1,0 +1,41 @@
+from django.urls import path
+
+from finance.views import (
+    budget_create_view,
+    budget_delete_view,
+    budget_edit_view,
+    budget_list_view,
+    category_create_view,
+    category_delete_view,
+    category_edit_view,
+    category_list_view,
+    recurring_create_view,
+    recurring_delete_view,
+    recurring_edit_view,
+    recurring_list_view,
+    recurring_toggle_view,
+    transaction_create_view,
+    transaction_delete_view,
+    transaction_edit_view,
+    transaction_list_view,
+)
+
+urlpatterns = [
+    path("transactions/", transaction_list_view, name="transaction_list"),
+    path("transactions/add/", transaction_create_view, name="transaction_create"),
+    path("transactions/<int:pk>/edit/", transaction_edit_view, name="transaction_edit"),
+    path("transactions/<int:pk>/delete/", transaction_delete_view, name="transaction_delete"),
+    path("settings/categories/", category_list_view, name="category_list"),
+    path("settings/categories/add/", category_create_view, name="category_create"),
+    path("settings/categories/<int:pk>/edit/", category_edit_view, name="category_edit"),
+    path("settings/categories/<int:pk>/delete/", category_delete_view, name="category_delete"),
+    path("budgets/", budget_list_view, name="budget_list"),
+    path("budgets/add/", budget_create_view, name="budget_create"),
+    path("budgets/<int:pk>/edit/", budget_edit_view, name="budget_edit"),
+    path("budgets/<int:pk>/delete/", budget_delete_view, name="budget_delete"),
+    path("recurring/", recurring_list_view, name="recurring_list"),
+    path("recurring/add/", recurring_create_view, name="recurring_create"),
+    path("recurring/<int:pk>/edit/", recurring_edit_view, name="recurring_edit"),
+    path("recurring/<int:pk>/delete/", recurring_delete_view, name="recurring_delete"),
+    path("recurring/<int:pk>/toggle/", recurring_toggle_view, name="recurring_toggle"),
+]

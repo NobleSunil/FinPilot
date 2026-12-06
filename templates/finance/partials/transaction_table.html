@@ -1,0 +1,84 @@
+{% load currency_tags %}
+{% if page_obj.object_list %}
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-3 font-semibold">Date</th>
+          <th class="px-4 py-3 font-semibold">Category</th>
+          <th class="px-4 py-3 font-semibold">Description</th>
+          <th class="px-4 py-3 font-semibold">Kind</th>
+          <th class="px-4 py-3 font-semibold text-right">Amount</th>
+          <th class="px-4 py-3 font-semibold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for tx in page_obj.object_list %}
+        <tr class="hover:bg-slate-50/70 transition-colors">
+          <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ tx.date|date:"d M Y" }}</td>
+          <td class="px-4 py-3 font-medium text-slate-900">{{ tx.category.name }}</td>
+          <td class="px-4 py-3 text-slate-600">{{ tx.description|default:"—" }}</td>
+          <td class="px-4 py-3">
+            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-emerald-700{% elif tx.kind == 'expense' %}bg-slate-100 text-slate-700{% else %}bg-blue-50 text-blue-700{% endif %}">
+              {{ tx.get_kind_display }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap {% if tx.kind == 'income' %}text-[#10B981]{% elif tx.kind == 'expense' %}text-slate-900{% else %}text-blue-600{% endif %}">
+            {% if tx.kind == 'income' %}+{% elif tx.kind == 'expense' %}-{% endif %}{{ tx.amount|inr }}
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+            <a href="{% url 'transaction_edit' tx.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
+            <button
+              type="button"
+              data-confirm-delete
+              data-delete-url="{% url 'transaction_delete' tx.pk %}"
+              data-delete-message="Delete transaction '{{ tx.category.name }} ({{ tx.amount|inr }})'?"
+              class="text-red-600 hover:text-red-700 font-medium"
+            >Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-slate-50 border-t border-slate-200 text-xs font-semibold text-slate-700">
+        <tr>
+          <td colspan="4" class="px-4 py-3">Filtered Totals</td>
+          <td colspan="2" class="px-4 py-3 text-right space-x-4 whitespace-nowrap">
+            <span class="text-[#10B981]">Income: {{ totals.income|inr }}</span>
+            <span class="text-slate-900">Expense: {{ totals.expense|inr }}</span>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}
+      <a
+        href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}"
+        hx-get="{% url 'transaction_list' %}?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}"
+        hx-target="#transactions-table-container"
+        hx-push-url="true"
+        class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50"
+      >Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a
+        href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}"
+        hx-get="{% url 'transaction_list' %}?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}"
+        hx-target="#transactions-table-container"
+        hx-push-url="true"
+        class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50"
+      >Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+  {% url 'transaction_create' as create_tx_url %}
+  {% include "components/empty_state.html" with icon="arrow-left-right" title="No transactions found" description="Add your first income or expense, or adjust your active filters." action_url=create_tx_url action_label="Add Transaction" %}
+{% endif %}
