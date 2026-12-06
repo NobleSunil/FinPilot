@@ -1,0 +1,145 @@
+{% extends "app_base.html" %}
+{% load currency_tags %}
+{% block title %}Investments — FinPilot{% endblock %}
+{% block page_title %}Investments{% endblock %}
+{% block header_actions %}
+<a href="{% url 'investment_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981] text-white text-sm font-medium hover:bg-[#059669] transition-colors">
+  <i data-lucide="plus" class="w-4 h-4"></i>
+  <span>Add Investment</span>
+</a>
+{% endblock %}
+{% block content %}
+{{ expected_returns|json_script:"expected-returns-data" }}
+
+<div class="grid sm:grid-cols-3 gap-4 mb-6">
+  {% include "components/summary_card.html" with label="Total Invested" value=total_invested|inr icon="wallet" icon_bg="bg-slate-100 text-[#0B1F3A]" %}
+  {% include "components/summary_card.html" with label="Current Value" value=total_value|inr icon="trending-up" icon_bg="bg-emerald-50 text-[#10B981]" value_class="text-[#10B981]" %}
+  {% with gain_str=total_gain_loss_pct|stringformat:"s"|add:"%" %}
+    {% include "components/summary_card.html" with label="Overall Gain / Loss" value=total_gain_loss|inr icon="percent" icon_bg="bg-slate-100 text-slate-700" subtext=gain_str %}
+  {% endwith %}
+</div>
+
+{% if rows %}
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-3 font-semibold">Name</th>
+          <th class="px-4 py-3 font-semibold">Category</th>
+          <th class="px-4 py-3 font-semibold text-right">Invested</th>
+          <th class="px-4 py-3 font-semibold text-right">Current Value</th>
+          <th class="px-4 py-3 font-semibold text-right">Gain / Loss %</th>
+          <th class="px-4 py-3 font-semibold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for row in rows %}
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-4 py-3 font-medium text-slate-900">
+            <a href="{% url 'investment_detail' row.investment.pk %}" class="hover:text-[#10B981]">{{ row.investment.name }}</a>
+          </td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">{{ row.investment.category }}</span>
+          </td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ row.invested|inr }}</td>
+          <td class="px-4 py-3 text-right tabular-nums font-medium text-slate-900">{{ row.value|inr }}</td>
+          <td class="px-4 py-3 text-right tabular-nums font-semibold {% if row.gain_loss_pct >= 0 %}text-[#10B981]{% else %}text-red-600{% endif %}">
+            {{ row.gain_loss_pct }}%
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+            <a href="{% url 'investment_detail' row.investment.pk %}" class="text-[#0B1F3A] hover:text-[#10B981] font-medium">Manage</a>
+            <a href="{% url 'investment_edit' row.investment.pk %}" class="text-slate-600 hover:text-[#0B1F3A] font-medium">Edit</a>
+            <button
+              type="button"
+              data-confirm-delete
+              data-delete-url="{% url 'investment_delete' row.investment.pk %}"
+              data-delete-message="Delete investment '{{ row.investment.name }}'?"
+              class="text-red-600 hover:text-red-700 font-medium"
+            >Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-slate-50 border-t border-slate-200 text-xs font-semibold text-slate-800 tabular-nums">
+        <tr>
+          <td colspan="2" class="px-4 py-3">Portfolio Totals</td>
+          <td class="px-4 py-3 text-right">{{ total_invested|inr }}</td>
+          <td class="px-4 py-3 text-right">{{ total_value|inr }}</td>
+          <td colspan="2" class="px-4 py-3 text-right">{{ total_gain_loss|inr }} ({{ total_gain_loss_pct }}%)</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="mb-6">
+  {% url 'investment_create' as create_inv_url %}
+  {% include "components/empty_state.html" with icon="trending-up" title="No investments tracked yet" description="Add FDs, RDs, Mutual Funds, Index Funds, PPF, G-Secs, or NPS holdings to track contributions and net worth." action_url=create_inv_url action_label="Add Investment" %}
+</div>
+{% endif %}
+
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div>
+      <h2 class="text-base font-semibold text-slate-900">SIP Projection &amp; 3-Scenario Calculator</h2>
+      <p class="text-xs text-slate-500">Illustrative monthly compounding projection. Returns are editable assumptions, never guaranteed.</p>
+    </div>
+  </div>
+
+  <form
+    hx-get="{% url 'investment_project' %}"
+    hx-target="#projection-result"
+    hx-trigger="change delay:50ms, keyup delay:300ms, submit"
+    class="grid sm:grid-cols-4 gap-3 mb-6"
+  >
+    <div>
+      <label for="proj-category" class="block text-xs font-medium text-slate-600 mb-1">Category Preset</label>
+      <select id="proj-category" name="category" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+        {% for code, label in category_choices %}
+        <option value="{{ code }}" {% if code == "INDEX" %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-600 mb-1">Monthly Amount (₹)</label>
+      <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-600 mb-1">Years</label>
+      <input type="number" min="1" max="50" name="years" value="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label for="proj-rate" class="block text-xs font-medium text-slate-600 mb-1">Expected Return (% p.a.)</label>
+      <input id="proj-rate" type="number" step="0.1" min="0" max="100" name="expected_return_pct" value="{{ projection.rate_pct }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+  </form>
+
+  <div id="projection-result">
+    {% include "planning/partials/investment_projection.html" %}
+  </div>
+</div>
+
+<div>
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <h2 class="text-base font-semibold text-slate-900">Investment Category Guide</h2>
+    <span class="text-xs text-slate-500">Illustrative only. Not financial advice. Returns are not guaranteed.</span>
+  </div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for card in guide_cards %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-semibold text-slate-900">{{ card.label }}</h3>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700">~{{ card.default_return }}%</span>
+      </div>
+      <p class="text-xs text-slate-600 mb-3">{{ card.description }}</p>
+      <dl class="space-y-1 text-xs text-slate-500">
+        <div class="flex justify-between"><dt>Risk</dt><dd class="font-medium text-slate-700">{{ card.risk }}</dd></div>
+        <div class="flex justify-between"><dt>Liquidity</dt><dd class="font-medium text-slate-700">{{ card.liquidity }}</dd></div>
+        <div class="flex justify-between"><dt>Typical Horizon</dt><dd class="font-medium text-slate-700">{{ card.horizon }}</dd></div>
+      </dl>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

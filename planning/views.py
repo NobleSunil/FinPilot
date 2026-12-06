@@ -11,11 +11,12 @@ from django.views.decorators.http import require_POST
 
 from accounts.mixins import onboarding_required
 from accounts.models import FinancialProfile
-from finance.models import Goal, Loan, Transaction
+from finance.models import Goal, Investment, Loan, Transaction
 from finance.services import (
     avg_monthly_essential,
     avg_monthly_surplus,
     goal_status,
+    investment_status,
     loan_status,
 )
 from planning.calculators.goals import (
@@ -24,9 +25,11 @@ from planning.calculators.goals import (
     months_to_goal,
     required_monthly,
 )
+from planning.calculators.growth import fv_sip, gain_pct, scenarios
 from planning.calculators.loans import emi as calculate_emi
 from planning.calculators.loans import prepayment_effect, simulate_strategy
-from planning.forms import GoalForm, LoanForm, TransferContributionForm
+from planning.forms import GoalForm, InvestmentForm, LoanForm, TransferContributionForm
+from planning.investment_info import EXPECTED_RETURNS, INVESTMENT_GUIDE
 
 
 def _add_months(start: date, months: int) -> date:
@@ -526,3 +529,190 @@ def goal_what_if_view(request):
             "req_for_date": req_for_date,
         },
     )
+
+
+def _build_projection_context(
+    monthly: Decimal,
+    years: int,
+    rate_pct: Decimal,
+) -> dict:
+    months = years * 12
+    total_invested = fv_sip(monthly, Decimal("0"), months)
+    projected_value = fv_sip(monthly, rate_pct, months)
+    scen = scenarios(monthly, rate_pct, months)
+
+    labels = [f"Yr {y}" for y in range(1, years + 1)]
+    con_series = []
+    mod_series = []
+    opt_series = []
+    for y in range(1, years + 1):
+        yr_scen = scenarios(monthly, rate_pct, y * 12)
+        con_series.append(float(yr_scen["conservative"]["value"]))
+        mod_series.append(float(yr_scen["moderate"]["value"]))
+        opt_series.append(float(yr_scen["optimistic"]["value"]))
+
+    return {
+        "monthly": monthly,
+        "years": years,
+        "rate_pct": rate_pct,
+        "total_invested": total_invested,
+        "projected_value": projected_value,
+        "scenarios": scen,
+        "chart_data": {
+            "labels": labels,
+            "conservative": con_series,
+            "moderate": mod_series,
+            "optimistic": opt_series,
+        },
+    }
+
+
+@onboarding_required
+def investment_list_view(request):
+    investments = Investment.objects.filter(user=request.user)
+    rows = []
+    total_invested = Decimal("0.00")
+    total_value = Decimal("0.00")
+
+    for inv in investments:
+        st = investment_status(inv)
+        rows.append(st)
+        total_invested += st["invested"]
+        total_value += st["value"]
+
+    total_gain_loss = total_value - total_invested
+    total_gain_loss_pct = gain_pct(total_invested, total_value)
+
+    guide_cards = [
+        {
+            "code": code,
+            **meta,
+            "default_return": EXPECTED_RETURNS[code],
+        }
+        for code, meta in INVESTMENT_GUIDE.items()
+    ]
+    expected_returns_json = {k: str(v) for k, v in EXPECTED_RETURNS.items()}
+    default_projection = _build_projection_context(
+        Decimal("10000.00"),
+        10,
+        EXPECTED_RETURNS[Investment.CategoryChoice.INDEX],
+    )
+
+    return render(
+        request,
+        "planning/investment_list.html",
+        {
+            "rows": rows,
+            "total_invested": total_invested,
+            "total_value": total_value,
+            "total_gain_loss": total_gain_loss,
+            "total_gain_loss_pct": total_gain_loss_pct,
+            "guide_cards": guide_cards,
+            "expected_returns": expected_returns_json,
+            "category_choices": Investment.CategoryChoice.choices,
+            "projection": default_projection,
+        },
+    )
+
+
+@onboarding_required
+def investment_create_view(request):
+    if request.method == "POST":
+        form = InvestmentForm(request.POST)
+        if form.is_valid():
+            inv = form.save(commit=False)
+            inv.user = request.user
+            inv.save()
+            messages.success(request, "Investment added.")
+            return redirect("investment_list")
+    else:
+        form = InvestmentForm()
+    return render(request, "planning/investment_form.html", {"form": form, "is_edit": False})
+
+
+@onboarding_required
+def investment_detail_view(request, pk: int):
+    inv = get_object_or_404(Investment.objects.filter(user=request.user), pk=pk)
+    st = investment_status(inv)
+    contributions = Transaction.objects.filter(
+        user=request.user,
+        kind=Transaction.Kind.TRANSFER,
+        investment=inv,
+    )
+    return render(
+        request,
+        "planning/investment_detail.html",
+        {
+            "investment": inv,
+            "status": st,
+            "contributions": contributions,
+            "contribution_form": TransferContributionForm(),
+        },
+    )
+
+
+@onboarding_required
+def investment_edit_view(request, pk: int):
+    inv = get_object_or_404(Investment.objects.filter(user=request.user), pk=pk)
+    if request.method == "POST":
+        form = InvestmentForm(request.POST, instance=inv)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Investment updated.")
+            return redirect("investment_detail", pk=inv.pk)
+    else:
+        form = InvestmentForm(instance=inv)
+    return render(
+        request,
+        "planning/investment_form.html",
+        {"form": form, "is_edit": True, "investment": inv},
+    )
+
+
+@onboarding_required
+@require_POST
+def investment_delete_view(request, pk: int):
+    inv = get_object_or_404(Investment.objects.filter(user=request.user), pk=pk)
+    try:
+        inv.delete()
+        messages.success(request, "Investment deleted.")
+        return redirect("investment_list")
+    except ProtectedError:
+        messages.error(
+            request,
+            "Cannot delete this investment because contributions are linked to it.",
+        )
+        return redirect("investment_detail", pk=inv.pk)
+
+
+@onboarding_required
+@require_POST
+def investment_contribute_view(request, pk: int):
+    inv = get_object_or_404(Investment.objects.filter(user=request.user), pk=pk)
+    form = TransferContributionForm(request.POST)
+    if form.is_valid():
+        Transaction.objects.create(
+            user=request.user,
+            kind=Transaction.Kind.TRANSFER,
+            investment=inv,
+            amount=form.cleaned_data["amount"],
+            date=form.cleaned_data["date"],
+            description=form.cleaned_data["description"] or f"Contribution: {inv.name}",
+        )
+        messages.success(request, "Investment contribution recorded.")
+    else:
+        messages.error(request, "Please provide a valid contribution amount and date.")
+    return redirect("investment_detail", pk=inv.pk)
+
+
+@onboarding_required
+def investment_project_view(request):
+    monthly = max(
+        Decimal("0.00"),
+        _to_decimal_or(request.GET.get("monthly_amount"), Decimal("10000")),
+    )
+    years = max(1, min(50, _to_int_or(request.GET.get("years"), 10)))
+    raw_rate = _to_decimal_or(request.GET.get("expected_return_pct"), Decimal("11"))
+    rate = max(Decimal("0.00"), min(Decimal("100.00"), raw_rate))
+    ctx = _build_projection_context(monthly, years, rate)
+    return render(request, "planning/partials/investment_projection.html", {"projection": ctx})

@@ -3,7 +3,7 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
-from finance.models import Goal, Loan
+from finance.models import Goal, Investment, Loan
 
 
 class LoanForm(forms.ModelForm):
@@ -86,3 +86,27 @@ class TransferContributionForm(forms.Form):
         required=False,
         label="Notes (optional)",
     )
+
+
+class InvestmentForm(forms.ModelForm):
+    class Meta:
+        model = Investment
+        fields = (
+            "name",
+            "category",
+            "expected_return_pct",
+            "initial_invested",
+            "current_value",
+            "started_on",
+        )
+        widgets = {
+            "started_on": forms.DateInput(attrs={"type": "date"}),
+        }
+        help_texts = {
+            "expected_return_pct": (
+                "Illustrative editable assumption (never guaranteed); "
+                "defaults from category if left blank."
+            ),
+            "initial_invested": "Amount invested before tracking (not part of opening balance).",
+            "current_value": "Optional manual current market/maturity value.",
+        }

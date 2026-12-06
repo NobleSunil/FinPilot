@@ -170,10 +170,77 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   }
+
+  const projCategory = document.getElementById("proj-category");
+  const projRate = document.getElementById("proj-rate");
+  const expectedReturnsEl = document.getElementById("expected-returns-data");
+  if (projCategory && projRate && expectedReturnsEl) {
+    const returnsMap = JSON.parse(expectedReturnsEl.textContent);
+    projCategory.addEventListener("change", () => {
+      if (returnsMap[projCategory.value]) {
+        projRate.value = returnsMap[projCategory.value];
+      }
+    });
+  }
+
+  renderInvestmentProjectionChart();
 });
+
+let projectionChartInstance = null;
+
+function renderInvestmentProjectionChart() {
+  if (!window.Chart) return;
+  const canvas = document.getElementById("investment-projection-chart");
+  const dataEl = document.getElementById("projection-chart-data");
+  if (!canvas || !dataEl) return;
+  if (projectionChartInstance) {
+    projectionChartInstance.destroy();
+  }
+  const data = JSON.parse(dataEl.textContent);
+  projectionChartInstance = new window.Chart(canvas, {
+    type: "line",
+    data: {
+      labels: data.labels,
+      datasets: [
+        {
+          label: "Conservative",
+          data: data.conservative,
+          borderColor: "#64748B",
+          backgroundColor: "rgba(100, 116, 139, 0.1)",
+          tension: 0.25,
+        },
+        {
+          label: "Moderate",
+          data: data.moderate,
+          borderColor: "#0B1F3A",
+          backgroundColor: "rgba(11, 31, 58, 0.1)",
+          tension: 0.25,
+        },
+        {
+          label: "Optimistic",
+          data: data.optimistic,
+          borderColor: "#10B981",
+          backgroundColor: "rgba(16, 185, 129, 0.15)",
+          tension: 0.25,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom", labels: { boxWidth: 12, padding: 12, usePointStyle: true } },
+      },
+      scales: {
+        y: { beginAtZero: true },
+      },
+    },
+  });
+}
 
 document.addEventListener("htmx:afterSwap", () => {
   if (window.lucide) {
     window.lucide.createIcons();
   }
+  renderInvestmentProjectionChart();
 });

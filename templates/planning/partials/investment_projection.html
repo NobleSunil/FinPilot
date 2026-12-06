@@ -1,0 +1,50 @@
+{% load currency_tags %}
+{{ projection.chart_data|json_script:"projection-chart-data" }}
+
+<div class="grid lg:grid-cols-2 gap-6 items-start">
+  <div class="space-y-4">
+    <div class="grid grid-cols-2 gap-3 bg-slate-50 rounded-xl border border-slate-200 p-4 tabular-nums">
+      <div>
+        <p class="text-xs text-slate-500">Total Invested ({{ projection.years }} yrs)</p>
+        <p class="text-lg font-bold text-slate-900">{{ projection.total_invested|inr }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-slate-500">Projected Value ({{ projection.rate_pct }}%)</p>
+        <p class="text-lg font-bold text-[#10B981]">{{ projection.projected_value|inr }}</p>
+      </div>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-2.5">Scenario</th>
+            <th class="px-4 py-2.5 text-right">Assumed Rate</th>
+            <th class="px-4 py-2.5 text-right">Projected Value</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 tabular-nums">
+          <tr>
+            <td class="px-4 py-2.5 text-slate-600">Conservative</td>
+            <td class="px-4 py-2.5 text-right">{{ projection.scenarios.conservative.rate_pct }}%</td>
+            <td class="px-4 py-2.5 text-right font-medium text-slate-800">{{ projection.scenarios.conservative.value|inr }}</td>
+          </tr>
+          <tr>
+            <td class="px-4 py-2.5 font-medium text-slate-900">Moderate</td>
+            <td class="px-4 py-2.5 text-right">{{ projection.scenarios.moderate.rate_pct }}%</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#0B1F3A]">{{ projection.scenarios.moderate.value|inr }}</td>
+          </tr>
+          <tr>
+            <td class="px-4 py-2.5 text-slate-600">Optimistic</td>
+            <td class="px-4 py-2.5 text-right">{{ projection.scenarios.optimistic.rate_pct }}%</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#10B981]">{{ projection.scenarios.optimistic.value|inr }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="h-64 bg-slate-50/50 rounded-xl border border-slate-200 p-3">
+    <canvas id="investment-projection-chart"></canvas>
+  </div>
+</div>
