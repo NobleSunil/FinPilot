@@ -5,6 +5,7 @@ FinPilot is an MCA major project personal finance platform built with Django 5.2
 - **Phase 1 (Complete):** Authentication, onboarding baseline, transactions ledger, category management, monthly budgets, recurring items, and cashflow dashboard.
 - **Phase 2A (Complete):** Debt & Loans (`/debt/`, `/debt/compare/`), Goals & Emergency Fund (`/goals/`), Investments & 3-scenario SIP projections (`/investments/`), and Net Worth dashboard integration.
 - **Phase 2B (Complete):** Smart Salary Allocation (`/allocation/`), Forecasting & Retirement (`/forecast/`), Rule-based Insights (`/insights/`), and editable Settings assumptions.
+- **Phase 3A (Complete):** Printable Reports (`/reports/`), Security Hardening, Query/Index Optimization, Accessibility & Custom Error Pages, and Tailwind v3.4.17 Production CSS Build.
 
 ## 2. Architecture & Isolation Rules
 - **Pure-Python Financial Math:** All formulas live exclusively in `planning/calculators/` (`basic.py`, `loans.py`, `growth.py`, `goals.py`, `allocation.py`, `forecast.py`) using `Decimal` (`ROUND_HALF_UP` to 2 decimal places) with zero Django imports.
@@ -35,6 +36,14 @@ FinPilot is an MCA major project personal finance platform built with Django 5.2
 - **Forecasting & Retirement (`/forecast/`):** Net worth projection (`project_net_worth`) grows income and expenses annually, compounds current investments + annual surplus at expected return (-2%/base/+2% scenarios), and keeps non-retirement goal savings & loan principal static as a simplification. Retirement calculator (`retirement`) inflates monthly expenses to retirement age and computes corpus needed for a 25-year (default, 5-50) post-retirement drawdown.
 - **Insights (`/insights/`):** Deterministic rule engine (`R1`-`R11` in `planning/insights.py`) flagging deficit cashflow, high debt-to-income, overdue items, emergency shortfall, budget overruns, high-interest debt, low/healthy savings rate, idle cash, no investments, and loan interest dominance, with expandable data explanations.
 
-## 6. Engineering Rules (`AGENTS.md`)
+## 6. Phase 3A Reports, Hardening & Known Limitations
+- **Printable Reports (`/reports/`):** Monthly and Annual HTML statements formatted for A4 print (`@media print` hides sidebar/controls, enforces readable black-on-white styling, avoids mid-table page breaks, and includes `"Illustrative planning report, not financial advice."`).
+- **Hardening:** Environment-only secrets/hosts (`SECRET_KEY` and `ALLOWED_HOSTS` required when `DEBUG=False`), HSTS/SSL/CSP-safe cookie & frame headers (`X-Frame-Options: DENY`, `nosniff`, `same-origin` referrer), env-configurable `ADMIN_URL`, DB-probing `/healthz/` endpoint, and cache-based login throttling (5 failures / 15 min per username+IP).
+- **Known Limitations:**
+  - *Per-process login throttle:* Default `LocMemCache` throttles per Django worker process; a multi-worker production deployment should back `CACHES` with a shared cache (e.g., Redis).
+  - *Live-only Net Worth:* Net worth is computed live from balances, goals, investments, and loan schedules; historical net worth snapshots are not stored, so reports display `"Net Worth as of Today"`.
+  - *Illustrative math:* Projections, insights, and reports depend on user-entered assumptions and are not financial advice.
+
+## 7. Engineering Rules (`AGENTS.md`)
 - No new dependencies without explicit approval; keep codebase lean and reuse shared templates/components.
 - One feature per commit; run `ruff check .` and `python manage.py test` before committing.
