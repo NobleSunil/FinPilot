@@ -1,0 +1,30 @@
+{% load currency_tags %}
+<div class="fp-card fp-print-block p-6">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div>
+      <h2 class="text-base font-semibold text-[#23191B]">Net Worth as of Today</h2>
+      <p class="text-xs text-[#6E5D61]">Live snapshot as of {{ nw.as_of|date:"d M Y" }} (history is not stored).</p>
+    </div>
+    <p class="fp-display text-2xl font-bold tabular-nums {% if nw.net_worth >= 0 %}text-[#800020]{% else %}text-rose-700{% endif %}">
+      {{ nw.net_worth|inr }}
+    </p>
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs tabular-nums">
+    <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3">
+      <p class="text-[#6E5D61]">Cash Balance</p>
+      <p class="font-semibold text-[#23191B] mt-0.5">{{ nw.cash_balance|inr }}</p>
+    </div>
+    <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3">
+      <p class="text-[#6E5D61]">Goal Savings</p>
+      <p class="font-semibold text-[#15803D] mt-0.5">{{ nw.total_goal_saved|inr }}</p>
+    </div>
+    <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3">
+      <p class="text-[#6E5D61]">Investments</p>
+      <p class="font-semibold text-[#15803D] mt-0.5">{{ nw.total_investment_value|inr }}</p>
+    </div>
+    <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3">
+      <p class="text-[#6E5D61]">Loan Debt</p>
+      <p class="font-semibold text-[#800020] mt-0.5">-{{ nw.total_debt_outstanding|inr }}</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,184 @@
+{% extends "app_base.html" %}
+{% load currency_tags %}
+{% block title %}Annual Report · {{ report.year }} — FinPilot{% endblock %}
+{% block page_title %}Annual Financial Report{% endblock %}
+{% block header_actions %}
+<a href="{% url 'reports' %}" class="fp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium">
+  <i data-lucide="arrow-left" class="w-4 h-4 text-[#C5A572]"></i>
+  <span>All Reports</span>
+</a>
+<button type="button" data-print-report class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold">
+  <i data-lucide="printer" class="w-4 h-4 text-[#C5A572]"></i>
+  <span>Print / Save as PDF</span>
+</button>
+{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="fp-card fp-print-block p-6">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#C5A572]/35 pb-4 mb-5">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#800020]">FinPilot Annual Summary</p>
+        <h2 class="fp-display text-2xl font-bold text-[#23191B] mt-1">Year {{ report.year }}</h2>
+        <p class="text-xs text-[#6E5D61] mt-1">
+          Prepared for <span class="font-semibold text-[#23191B]">{{ request.user.get_full_name|default:request.user.username }}</span> · Generated {{ report.generated_on|date:"d M Y" }}
+        </p>
+      </div>
+      <span class="text-xs px-3 py-1 rounded-full bg-[#FAF7F0] border border-[#C5A572]/55 text-[#6E5D61]">
+        Illustrative planning report, not financial advice.
+      </span>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Total Income (Avg {{ report.avg_income|inr }}/mo)</p>
+        <p class="fp-display text-lg font-bold text-[#15803D] mt-0.5">{{ report.total_income|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Total Expenses (Avg {{ report.avg_expense|inr }}/mo)</p>
+        <p class="fp-display text-lg font-bold text-[#800020] mt-0.5">{{ report.total_expense|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Total Surplus (Avg {{ report.avg_surplus|inr }}/mo)</p>
+        <p class="fp-display text-lg font-bold {% if report.total_surplus >= 0 %}text-[#15803D]{% else %}text-rose-700{% endif %} mt-0.5">{{ report.total_surplus|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Annual Savings Rate</p>
+        <p class="fp-display text-lg font-bold text-[#23191B] mt-0.5">{{ report.annual_savings_rate }}%</p>
+      </div>
+    </div>
+
+    {% if report.best_month or report.worst_month %}
+    <div class="mt-4 grid sm:grid-cols-2 gap-3 text-xs tabular-nums">
+      {% if report.best_month %}
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 flex justify-between">
+        <span class="text-[#15803D] font-semibold">Best Savings Month: {{ report.best_month.month_label }}</span>
+        <span class="font-bold text-[#15803D]">{{ report.best_month.savings_rate }}%</span>
+      </div>
+      {% endif %}
+      {% if report.worst_month %}
+      <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 flex justify-between">
+        <span class="text-[#800020] font-semibold">Lowest Savings Month: {{ report.worst_month.month_label }}</span>
+        <span class="font-bold text-[#800020]">{{ report.worst_month.savings_rate }}%</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if not report.has_data %}
+    {% url 'transaction_create' as create_tx_url %}
+    {% include "components/empty_state.html" with icon="bar-chart-3" title="No ledger activity recorded for this year" description="Add transactions during the year to generate the 12-month cashflow breakdown. Today's net worth snapshot is shown below." action_url=create_tx_url action_label="Add Transaction" %}
+  {% else %}
+    <div class="fp-card fp-print-block overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#C5A572]/35">
+        <h3 class="text-sm font-semibold text-[#23191B]">Month-by-Month Breakdown ({{ report.year }})</h3>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+            <tr>
+              <th class="px-4 py-2.5">Month</th>
+              <th class="px-4 py-2.5 text-right">Income</th>
+              <th class="px-4 py-2.5 text-right">Expenses</th>
+              <th class="px-4 py-2.5 text-right">Interest</th>
+              <th class="px-4 py-2.5 text-right">Surplus</th>
+              <th class="px-4 py-2.5 text-right">Savings Rate</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+            {% for m in report.months %}
+            <tr>
+              <td class="px-4 py-2 font-medium">{{ m.month_label }}</td>
+              <td class="px-4 py-2 text-right text-[#15803D]">{{ m.income|inr }}</td>
+              <td class="px-4 py-2 text-right text-[#800020]">{{ m.expense|inr }}</td>
+              <td class="px-4 py-2 text-right text-[#6E5D61]">{{ m.interest_paid|inr }}</td>
+              <td class="px-4 py-2 text-right font-semibold {% if m.surplus >= 0 %}text-[#15803D]{% else %}text-rose-700{% endif %}">{{ m.surplus|inr }}</td>
+              <td class="px-4 py-2 text-right text-[#6E5D61]">{{ m.savings_rate }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="bg-[#FAF7F0] border-t border-[#C5A572]/45 font-semibold tabular-nums">
+            <tr>
+              <td class="px-4 py-2.5">Total</td>
+              <td class="px-4 py-2.5 text-right text-[#15803D]">{{ report.total_income|inr }}</td>
+              <td class="px-4 py-2.5 text-right text-[#800020]">{{ report.total_expense|inr }}</td>
+              <td class="px-4 py-2.5 text-right">{{ report.total_interest|inr }}</td>
+              <td class="px-4 py-2.5 text-right">{{ report.total_surplus|inr }}</td>
+              <td class="px-4 py-2.5 text-right">{{ report.annual_savings_rate }}%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div class="fp-card fp-print-block overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#C5A572]/35">
+          <h3 class="text-sm font-semibold text-[#23191B]">Annual Income by Category</h3>
+        </div>
+        {% if report.income_categories %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+              <tr><th class="px-4 py-2.5">Category</th><th class="px-4 py-2.5 text-right">Amount</th><th class="px-4 py-2.5 text-right">% Share</th></tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+              {% for row in report.income_categories %}
+              <tr><td class="px-4 py-2.5 font-medium">{{ row.name }}</td><td class="px-4 py-2.5 text-right text-[#15803D] font-semibold">{{ row.amount|inr }}</td><td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.share }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="p-5 text-sm text-[#6E5D61]">No income categories recorded.</p>
+        {% endif %}
+      </div>
+
+      <div class="fp-card fp-print-block overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#C5A572]/35">
+          <h3 class="text-sm font-semibold text-[#23191B]">Annual Expenses by Category</h3>
+        </div>
+        {% if report.expense_categories %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+              <tr><th class="px-4 py-2.5">Category</th><th class="px-4 py-2.5 text-right">Amount</th><th class="px-4 py-2.5 text-right">% Share</th></tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+              {% for row in report.expense_categories %}
+              <tr><td class="px-4 py-2.5 font-medium">{{ row.name }}</td><td class="px-4 py-2.5 text-right text-[#800020] font-semibold">{{ row.amount|inr }}</td><td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.share }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="p-5 text-sm text-[#6E5D61]">No expense categories recorded.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="fp-card fp-print-block p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="text-sm font-semibold text-[#23191B]">Annual Transfers by Type ({{ report.year }})</h3>
+        <span class="text-xs font-semibold text-[#800020] tabular-nums">Total: {{ report.transfers.total|inr }}</span>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-3 text-xs tabular-nums">
+        <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+          <p class="text-[#6E5D61]">Goal Contributions</p>
+          <p class="fp-display text-base font-bold text-[#23191B] mt-0.5">{{ report.transfers.goals_total|inr }}</p>
+        </div>
+        <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+          <p class="text-[#6E5D61]">Investment Contributions</p>
+          <p class="fp-display text-base font-bold text-[#23191B] mt-0.5">{{ report.transfers.investments_total|inr }}</p>
+        </div>
+        <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+          <p class="text-[#6E5D61]">Loan Repayments</p>
+          <p class="fp-display text-base font-bold text-[#23191B] mt-0.5">{{ report.transfers.loans_total|inr }}</p>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% include "planning/partials/report_networth_box.html" with nw=report.net_worth_snapshot %}
+</div>
+{% endblock %}

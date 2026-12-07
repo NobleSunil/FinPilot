@@ -15,6 +15,9 @@ from finance.models import Goal, Investment, Loan, Transaction
 from finance.services import (
     avg_monthly_essential,
     avg_monthly_surplus,
+    get_annual_report_data,
+    get_monthly_report_data,
+    get_report_years,
     goal_status,
     investment_status,
     loan_status,
@@ -1049,5 +1052,74 @@ def insights_view(request):
         {
             "insights": all_insights,
             "groups": non_empty_groups,
+        },
+    )
+
+
+def _parse_month_param(raw: str | None, fallback: date) -> date:
+    if not raw:
+        return fallback.replace(day=1)
+    try:
+        parts = raw.strip().split("-")
+        return date(int(parts[0]), int(parts[1]), 1)
+    except (ValueError, IndexError):
+        return fallback.replace(day=1)
+
+
+def _parse_year_param(raw: str | None, fallback_year: int) -> int:
+    if not raw:
+        return fallback_year
+    try:
+        year = int(raw.strip())
+        if 1900 <= year <= 2100:
+            return year
+    except ValueError:
+        pass
+    return fallback_year
+
+
+@onboarding_required
+def reports_view(request):
+    today = timezone.localdate()
+    years = get_report_years(request.user, today=today)
+    return render(
+        request,
+        "planning/reports.html",
+        {
+            "default_month": today.strftime("%Y-%m"),
+            "years": years,
+            "default_year": years[0],
+        },
+    )
+
+
+@onboarding_required
+def report_monthly_view(request):
+    today = timezone.localdate()
+    month_first = _parse_month_param(request.GET.get("month"), today)
+    report = get_monthly_report_data(request.user, month_first, today=today)
+    saved_plan = AllocationPlan.objects.filter(
+        user=request.user, month=month_first
+    ).first()
+    return render(
+        request,
+        "planning/report_monthly.html",
+        {
+            "report": report,
+            "saved_plan": saved_plan,
+        },
+    )
+
+
+@onboarding_required
+def report_annual_view(request):
+    today = timezone.localdate()
+    year = _parse_year_param(request.GET.get("year"), today.year)
+    report = get_annual_report_data(request.user, year, today=today)
+    return render(
+        request,
+        "planning/report_annual.html",
+        {
+            "report": report,
         },
     )

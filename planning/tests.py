@@ -12,8 +12,13 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from finance.models import Category, Goal, Investment, Loan, RecurringItem, Transaction
-from finance.services import seed_default_categories
+from finance.models import Budget, Category, Goal, Investment, Loan, RecurringItem, Transaction
+from finance.services import (
+    get_annual_report_data,
+    get_dashboard_summary,
+    get_monthly_report_data,
+    seed_default_categories,
+)
 from planning.calculators.allocation import (
     AllocationConfig,
     AllocationInput,
@@ -980,5 +985,144 @@ class Phase2BIntegrationTests(DjangoTestCase):
         self.assertTrue(any(line.key == "debt_extra" for line in alloc.lines))
 
         self.client.login(username="demo", password="demo12345")
-        for name in ("dashboard", "allocation", "forecast", "insights"):
+        for name in ("dashboard", "allocation", "forecast", "insights", "reports"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+
+class ReportTests(DjangoTestCase):
+    def setUp(self):
+        self.User = get_user_model()
+        self.user_a = self.User.objects.create_user(
+            username="rep_a", email="repa@example.com", password="Password123!"
+        )
+        self.user_b = self.User.objects.create_user(
+            username="rep_b", email="repb@example.com", password="Password123!"
+        )
+        FinancialProfile.objects.create(
+            user=self.user_a, onboarding_completed=True, opening_balance=Decimal("25000.00")
+        )
+        FinancialProfile.objects.create(
+            user=self.user_b, onboarding_completed=True, opening_balance=Decimal("99000.00")
+        )
+        seed_default_categories(self.user_a)
+        seed_default_categories(self.user_b)
+
+        today = timezone.localdate()
+        self.month_first = today.replace(day=1)
+        sal_a = Category.objects.get(user=self.user_a, name="Salary", kind="income")
+        rent_a = Category.objects.get(user=self.user_a, name="Rent & Housing", kind="expense")
+        food_a = Category.objects.get(user=self.user_a, name="Food & Groceries", kind="expense")
+
+        Transaction.objects.create(
+            user=self.user_a, kind=Transaction.Kind.INCOME, category=sal_a,
+            amount=Decimal("90000.00"), date=today, description="A Salary",
+        )
+        Transaction.objects.create(
+            user=self.user_a, kind=Transaction.Kind.EXPENSE, category=rent_a,
+            amount=Decimal("20000.00"), date=today, description="A Rent",
+        )
+        Transaction.objects.create(
+            user=self.user_a, kind=Transaction.Kind.EXPENSE, category=food_a,
+            amount=Decimal("8000.00"), date=today, description="A Food",
+        )
+        Budget.objects.create(
+            user=self.user_a, category=food_a, month=self.month_first,
+            limit_amount=Decimal("6000.00"),
+        )
+        loan_a = Loan.objects.create(
+            user=self.user_a, name="A Bike Loan", original_amount=Decimal("100000.00"),
+            annual_rate=Decimal("12.00"), tenure_months=12, emi_amount=Decimal("8885.00"),
+        )
+        goal_a = Goal.objects.create(
+            user=self.user_a, name="A Vacation", target_amount=Decimal("50000.00"),
+            initial_saved=Decimal("10000.00"),
+        )
+        Transaction.objects.create(
+            user=self.user_a, kind=Transaction.Kind.TRANSFER, amount=Decimal("8885.00"),
+            date=today, loan=loan_a, description="A EMI",
+        )
+        Transaction.objects.create(
+            user=self.user_a, kind=Transaction.Kind.TRANSFER, amount=Decimal("5000.00"),
+            date=today, goal=goal_a, description="A Goal",
+        )
+        AllocationPlan.objects.create(
+            user=self.user_a,
+            month=self.month_first,
+            income=Decimal("90000.00"),
+            is_deficit=False,
+            lines=[
+                {"key": "essentials", "label": "Needs", "amount": "20000.00", "reason": "Test"}
+            ],
+        )
+
+        # Prior month in same year if today.month > 1, else keep distinct amount for user_b
+        sal_b = Category.objects.get(user=self.user_b, name="Salary", kind="income")
+        Transaction.objects.create(
+            user=self.user_b, kind=Transaction.Kind.INCOME, category=sal_b,
+            amount=Decimal("777777.00"), date=today, description="Secret B Income",
+        )
+        Loan.objects.create(
+            user=self.user_b, name="Secret B Loan", original_amount=Decimal("500000.00"),
+            annual_rate=Decimal("10.00"), tenure_months=24, emi_amount=Decimal("23000.00"),
+        )
+
+    def test_monthly_report_matches_dashboard_and_isolated(self):
+        today = timezone.localdate()
+        dash = get_dashboard_summary(self.user_a, today=today)
+        monthly = get_monthly_report_data(self.user_a, self.month_first, today=today)
+
+        self.assertEqual(monthly["income"], dash["income"])
+        self.assertEqual(monthly["expense"], dash["expense"])
+        self.assertEqual(monthly["interest_paid"], dash["loan_interest_paid"])
+        self.assertEqual(monthly["surplus"], dash["surplus"])
+        self.assertEqual(monthly["savings_rate"], dash["savings_rate"])
+        self.assertEqual(monthly["net_worth_snapshot"]["net_worth"], dash["net_worth"])
+
+        self.client.login(username="rep_a", password="Password123!")
+        resp = self.client.get(
+            reverse("report_monthly"), {"month": self.month_first.strftime("%Y-%m")}
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Illustrative planning report, not financial advice.")
+        self.assertContains(resp, "Net Worth as of Today")
+        self.assertContains(resp, "A Bike Loan")
+        self.assertContains(resp, "Saved Allocation Plan")
+        self.assertNotContains(resp, "Secret B Loan")
+        self.assertNotContains(resp, "7,77,777.00")
+
+    def test_annual_totals_equal_sum_of_twelve_months(self):
+        today = timezone.localdate()
+        other_month = 2 if today.month != 2 else 1
+        sal_a = Category.objects.get(user=self.user_a, name="Salary", kind="income")
+        Transaction.objects.create(
+            user=self.user_a, kind=Transaction.Kind.INCOME, category=sal_a,
+            amount=Decimal("50000.00"), date=date(today.year, other_month, 10),
+        )
+        annual = get_annual_report_data(self.user_a, today.year, today=today)
+        self.assertEqual(len(annual["months"]), 12)
+        self.assertEqual(annual["total_income"], sum(m["income"] for m in annual["months"]))
+        self.assertEqual(annual["total_expense"], sum(m["expense"] for m in annual["months"]))
+        self.assertEqual(
+            annual["total_interest"], sum(m["interest_paid"] for m in annual["months"])
+        )
+        self.assertEqual(annual["total_surplus"], sum(m["surplus"] for m in annual["months"]))
+
+        self.client.login(username="rep_a", password="Password123!")
+        resp = self.client.get(reverse("report_annual"), {"year": today.year})
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "7,77,777.00")
+
+    def test_empty_month_and_login_required(self):
+        for name in ("reports", "report_monthly", "report_annual"):
+            self.assertRedirects(
+                self.client.get(reverse(name)),
+                f"{reverse('login')}?next={reverse(name)}",
+            )
+
+        self.client.login(username="rep_a", password="Password123!")
+        empty_m = self.client.get(reverse("report_monthly"), {"month": "2019-01"})
+        self.assertEqual(empty_m.status_code, 200)
+        self.assertContains(empty_m, "No transactions or budgets for this month")
+        empty_y = self.client.get(reverse("report_annual"), {"year": 2019})
+        self.assertEqual(empty_y.status_code, 200)
+        self.assertContains(empty_y, "No ledger activity recorded for this year")

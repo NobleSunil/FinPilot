@@ -120,6 +120,12 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const printBtn = event.target.closest("[data-print-report]");
+    if (printBtn) {
+      window.print();
+      return;
+    }
+
     const togglePwd = event.target.closest("[data-toggle-password]");
     if (togglePwd) {
       const wrapper = togglePwd.parentElement;

@@ -346,40 +346,10 @@ def avg_monthly_surplus(user) -> Decimal:
     return mean_amount(surpluses)
 
 
-def get_dashboard_summary(user, today: date | None = None) -> dict:
-    """Aggregate current-month metrics, net worth, cash balance, and chart series.
-
-    Formulas:
-    - cash_balance = opening_balance + all income - all expense - all transfers
-    - savings_rate base spending = current month expenses + current month loan interest_paid
-    - net_worth = cash_balance + total_goal_saved + total_investment_value - total_loan_outstanding
-    """
+def get_net_worth_snapshot(user, today: date | None = None) -> dict:
+    """Compute today's live cash balance, assets, debt, net worth, and emergency coverage."""
     today = today or timezone.localdate()
-    month_first = today.replace(day=1)
     profile, _ = FinancialProfile.objects.get_or_create(user=user)
-
-    month_txs = Transaction.objects.filter(
-        user=user,
-        date__year=today.year,
-        date__month=today.month,
-    )
-    month_totals = month_txs.aggregate(
-        income=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)), Decimal("0.00")),
-        expense=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.EXPENSE)), Decimal("0.00")),
-    )
-    month_income = month_totals["income"]
-    month_expense = month_totals["expense"]
-
-    interest_by_m = _loan_interest_by_month(user)
-    month_interest = interest_by_m.get((today.year, today.month), Decimal("0.00"))
-    month_spending = month_expense + month_interest
-    surplus = month_income - month_spending
-    month_savings_rate = savings_rate(month_income, month_spending)
-
-    essential_spending = month_txs.filter(
-        kind=Transaction.Kind.EXPENSE,
-        category__is_essential=True,
-    ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
 
     all_totals = Transaction.objects.filter(user=user).aggregate(
         income=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)), Decimal("0.00")),
@@ -425,6 +395,54 @@ def get_dashboard_summary(user, today: date | None = None) -> dict:
     avg_essential = avg_monthly_essential(user)
     emergency_coverage = emergency_coverage_months(emergency_saved, avg_essential)
 
+    return {
+        "as_of": today,
+        "cash_balance": cash_balance,
+        "total_debt_outstanding": total_loan_outstanding,
+        "total_goal_saved": total_goal_saved,
+        "total_investment_value": total_investment_value,
+        "net_worth": net_worth,
+        "emergency_saved": emergency_saved,
+        "emergency_coverage": emergency_coverage,
+        "emergency_target_months": profile.emergency_months,
+    }
+
+
+def get_dashboard_summary(user, today: date | None = None) -> dict:
+    """Aggregate current-month metrics, net worth, cash balance, and chart series.
+
+    Formulas:
+    - cash_balance = opening_balance + all income - all expense - all transfers
+    - savings_rate base spending = current month expenses + current month loan interest_paid
+    - net_worth = cash_balance + total_goal_saved + total_investment_value - total_loan_outstanding
+    """
+    today = today or timezone.localdate()
+    month_first = today.replace(day=1)
+
+    month_txs = Transaction.objects.filter(
+        user=user,
+        date__year=today.year,
+        date__month=today.month,
+    )
+    month_totals = month_txs.aggregate(
+        income=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)), Decimal("0.00")),
+        expense=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.EXPENSE)), Decimal("0.00")),
+    )
+    month_income = month_totals["income"]
+    month_expense = month_totals["expense"]
+
+    interest_by_m = _loan_interest_by_month(user)
+    month_interest = interest_by_m.get((today.year, today.month), Decimal("0.00"))
+    month_spending = month_expense + month_interest
+    surplus = month_income - month_spending
+    month_savings_rate = savings_rate(month_income, month_spending)
+
+    essential_spending = month_txs.filter(
+        kind=Transaction.Kind.EXPENSE,
+        category__is_essential=True,
+    ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
+
+    nw = get_net_worth_snapshot(user, today=today)
     budget_summary = get_budget_summary(user, month_first)
 
     cat_rows = (
@@ -485,17 +503,251 @@ def get_dashboard_summary(user, today: date | None = None) -> dict:
         "loan_interest_paid": month_interest,
         "surplus": surplus,
         "savings_rate": month_savings_rate,
-        "cash_balance": cash_balance,
+        "cash_balance": nw["cash_balance"],
         "essential_spending": essential_spending,
         "overall_budget_utilisation": budget_summary["total_utilisation"],
         "has_budgets": bool(budget_summary["rows"]),
         "has_transactions": has_transactions,
-        "total_debt_outstanding": total_loan_outstanding,
-        "total_goal_saved": total_goal_saved,
-        "total_investment_value": total_investment_value,
-        "net_worth": net_worth,
-        "emergency_coverage": emergency_coverage,
-        "emergency_target_months": profile.emergency_months,
+        "total_debt_outstanding": nw["total_debt_outstanding"],
+        "total_goal_saved": nw["total_goal_saved"],
+        "total_investment_value": nw["total_investment_value"],
+        "net_worth": nw["net_worth"],
+        "emergency_coverage": nw["emergency_coverage"],
+        "emergency_target_months": nw["emergency_target_months"],
         "expense_by_category": expense_by_category,
         "six_month_series": six_month_series,
+    }
+
+
+def _category_breakdown(tx_qs, kind: str, total_amount: Decimal) -> list[dict]:
+    rows = (
+        tx_qs.filter(kind=kind)
+        .values("category__name")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+        .order_by("-total", "category__name")
+    )
+    return [
+        {
+            "name": row["category__name"] or "Uncategorized",
+            "amount": row["total"],
+            "share": budget_utilisation(row["total"], total_amount),
+        }
+        for row in rows
+    ]
+
+
+def get_report_years(user, today: date | None = None) -> list[int]:
+    """Return sorted descending years with transaction or budget data."""
+    today = today or timezone.localdate()
+    tx_years = {d.year for d in Transaction.objects.filter(user=user).dates("date", "year")}
+    budget_years = {d.year for d in Budget.objects.filter(user=user).dates("month", "year")}
+    years = sorted(tx_years | budget_years, reverse=True)
+    return years or [today.year]
+
+
+def get_monthly_report_data(user, month_date: date, today: date | None = None) -> dict:
+    """Assemble full monthly financial report data reusing existing services."""
+    today = today or timezone.localdate()
+    month_first = month_date.replace(day=1)
+    month_txs = Transaction.objects.filter(
+        user=user,
+        date__year=month_first.year,
+        date__month=month_first.month,
+    )
+    totals = month_txs.aggregate(
+        income=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.INCOME)), Decimal("0.00")),
+        expense=Coalesce(Sum("amount", filter=Q(kind=Transaction.Kind.EXPENSE)), Decimal("0.00")),
+    )
+    income = totals["income"]
+    expense = totals["expense"]
+    interest_paid = _loan_interest_by_month(user).get(
+        (month_first.year, month_first.month), Decimal("0.00")
+    )
+    spending = expense + interest_paid
+    surplus = income - spending
+    rate = savings_rate(income, spending)
+
+    income_categories = _category_breakdown(month_txs, Transaction.Kind.INCOME, income)
+    expense_categories = _category_breakdown(month_txs, Transaction.Kind.EXPENSE, expense)
+
+    budget_summary = get_budget_summary(user, month_first)
+    budget_rows = []
+    for row in budget_summary["rows"]:
+        diff = row["limit_amount"] - row["spent"]
+        budget_rows.append(
+            {
+                **row,
+                "diff": diff,
+                "abs_diff": abs(diff),
+                "is_over": diff < Decimal("0.00"),
+            }
+        )
+
+    transfers = list(
+        month_txs.filter(kind=Transaction.Kind.TRANSFER)
+        .select_related("loan", "goal", "investment")
+        .order_by("date", "id")
+    )
+    goal_transfers = [t for t in transfers if t.goal_id]
+    investment_transfers = [t for t in transfers if t.investment_id]
+    loan_transfers = [t for t in transfers if t.loan_id]
+    goals_total = sum((t.amount for t in goal_transfers), Decimal("0.00"))
+    investments_total = sum((t.amount for t in investment_transfers), Decimal("0.00"))
+    loans_total = sum((t.amount for t in loan_transfers), Decimal("0.00"))
+    transfers_total = goals_total + investments_total + loans_total
+
+    loans = [
+        loan_status(ln)
+        for ln in Loan.objects.filter(user=user).order_by("-annual_rate", "name")
+    ]
+    goals = [
+        goal_status(g, today=today)
+        for g in Goal.objects.filter(user=user, is_active=True).order_by("priority", "name")
+    ]
+    net_worth_snapshot = get_net_worth_snapshot(user, today=today)
+    has_data = bool(
+        income > Decimal("0.00")
+        or expense > Decimal("0.00")
+        or transfers_total > Decimal("0.00")
+        or budget_rows
+    )
+
+    return {
+        "month": month_first,
+        "month_label": month_first.strftime("%B %Y"),
+        "generated_on": today,
+        "has_data": has_data,
+        "income": income,
+        "expense": expense,
+        "interest_paid": interest_paid,
+        "surplus": surplus,
+        "savings_rate": rate,
+        "income_categories": income_categories,
+        "expense_categories": expense_categories,
+        "budget_rows": budget_rows,
+        "budget_totals": {
+            "limit": budget_summary["total_limit"],
+            "spent": budget_summary["total_spent"],
+            "utilisation": budget_summary["total_utilisation"],
+            "diff": budget_summary["total_limit"] - budget_summary["total_spent"],
+            "abs_diff": abs(budget_summary["total_limit"] - budget_summary["total_spent"]),
+        },
+        "transfers": {
+            "goals": goal_transfers,
+            "investments": investment_transfers,
+            "loans": loan_transfers,
+            "goals_total": goals_total,
+            "investments_total": investments_total,
+            "loans_total": loans_total,
+            "total": transfers_total,
+        },
+        "loans": loans,
+        "goals": goals,
+        "net_worth_snapshot": net_worth_snapshot,
+    }
+
+
+def get_annual_report_data(user, year: int, today: date | None = None) -> dict:
+    """Assemble full 12-month annual report data for a given year."""
+    today = today or timezone.localdate()
+    year_txs = Transaction.objects.filter(user=user, date__year=year)
+
+    monthly_agg = (
+        year_txs.filter(kind__in=[Transaction.Kind.INCOME, Transaction.Kind.EXPENSE])
+        .annotate(m=TruncMonth("date"))
+        .values("m", "kind")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+    )
+    tx_map: dict[tuple[int, str], Decimal] = {
+        (row["m"].month, row["kind"]): row["total"] for row in monthly_agg
+    }
+    interest_by_m = _loan_interest_by_month(user)
+
+    months = []
+    for m_num in range(1, 13):
+        m_inc = tx_map.get((m_num, Transaction.Kind.INCOME), Decimal("0.00"))
+        m_exp = tx_map.get((m_num, Transaction.Kind.EXPENSE), Decimal("0.00"))
+        m_int = interest_by_m.get((year, m_num), Decimal("0.00"))
+        m_spend = m_exp + m_int
+        m_surp = m_inc - m_spend
+        m_rate = savings_rate(m_inc, m_spend)
+        months.append(
+            {
+                "month_num": m_num,
+                "month_label": date(year, m_num, 1).strftime("%B"),
+                "month_short": date(year, m_num, 1).strftime("%b"),
+                "income": m_inc,
+                "expense": m_exp,
+                "interest_paid": m_int,
+                "surplus": m_surp,
+                "savings_rate": m_rate,
+                "has_activity": (
+                    m_inc > Decimal("0.00")
+                    or m_exp > Decimal("0.00")
+                    or m_int > Decimal("0.00")
+                ),
+            }
+        )
+
+    total_income = sum((r["income"] for r in months), Decimal("0.00"))
+    total_expense = sum((r["expense"] for r in months), Decimal("0.00"))
+    total_interest = sum((r["interest_paid"] for r in months), Decimal("0.00"))
+    total_surplus = sum((r["surplus"] for r in months), Decimal("0.00"))
+    annual_rate = savings_rate(total_income, total_expense + total_interest)
+
+    active_income_months = [r for r in months if r["income"] > Decimal("0.00")]
+    best_month = (
+        max(active_income_months, key=lambda r: (r["savings_rate"], -r["month_num"]))
+        if active_income_months
+        else None
+    )
+    worst_month = (
+        min(active_income_months, key=lambda r: (r["savings_rate"], r["month_num"]))
+        if active_income_months
+        else None
+    )
+
+    transfer_totals = year_txs.filter(kind=Transaction.Kind.TRANSFER).aggregate(
+        goals_total=Coalesce(Sum("amount", filter=Q(goal__isnull=False)), Decimal("0.00")),
+        investments_total=Coalesce(
+            Sum("amount", filter=Q(investment__isnull=False)), Decimal("0.00")
+        ),
+        loans_total=Coalesce(Sum("amount", filter=Q(loan__isnull=False)), Decimal("0.00")),
+    )
+    transfers_total = (
+        transfer_totals["goals_total"]
+        + transfer_totals["investments_total"]
+        + transfer_totals["loans_total"]
+    )
+    net_worth_snapshot = get_net_worth_snapshot(user, today=today)
+    has_data = bool(
+        total_income > Decimal("0.00")
+        or total_expense > Decimal("0.00")
+        or transfers_total > Decimal("0.00")
+    )
+
+    return {
+        "year": year,
+        "generated_on": today,
+        "has_data": has_data,
+        "months": months,
+        "total_income": total_income,
+        "total_expense": total_expense,
+        "total_interest": total_interest,
+        "total_surplus": total_surplus,
+        "annual_savings_rate": annual_rate,
+        "avg_income": mean_amount([r["income"] for r in months]),
+        "avg_expense": mean_amount([r["expense"] for r in months]),
+        "avg_surplus": mean_amount([r["surplus"] for r in months]),
+        "best_month": best_month,
+        "worst_month": worst_month,
+        "income_categories": _category_breakdown(year_txs, Transaction.Kind.INCOME, total_income),
+        "expense_categories": _category_breakdown(
+            year_txs, Transaction.Kind.EXPENSE, total_expense
+        ),
+        "transfers": {
+            **transfer_totals,
+            "total": transfers_total,
+        },
+        "net_worth_snapshot": net_worth_snapshot,
     }

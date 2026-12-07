@@ -107,15 +107,19 @@
             <i data-lucide="sparkles" class="w-4 h-4 shrink-0 {% if 'insights' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
             <span>Smart Insights</span>
           </a>
+          <a href="{% url 'reports' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'report' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0 {% if 'report' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+            <span>Reports</span>
+          </a>
         </div>
       </div>
     </nav>
   </aside>
 
   {% with u=request.resolver_match.url_name|default:'' %}
-  <div id="main-shell" class="fp-main-shell flex-1 flex flex-col min-w-0 {% if u == 'dashboard' %}fp-bg-dashboard{% elif 'transaction' in u %}fp-bg-ledger{% elif 'budget' in u %}fp-bg-budgets{% elif 'recurring' in u %}fp-bg-recurring{% elif 'category' in u %}fp-bg-categories{% elif 'allocation' in u %}fp-bg-allocation{% elif 'debt' in u or 'loan' in u %}fp-bg-debt{% elif 'goal' in u %}fp-bg-goals{% elif 'investment' in u %}fp-bg-investments{% elif 'forecast' in u %}fp-bg-forecast{% elif 'insights' in u %}fp-bg-insights{% else %}fp-bg-settings{% endif %}">
+  <div id="main-shell" class="fp-main-shell flex-1 flex flex-col min-w-0 {% if u == 'dashboard' %}fp-bg-dashboard{% elif 'transaction' in u or 'report' in u %}fp-bg-ledger{% elif 'budget' in u %}fp-bg-budgets{% elif 'recurring' in u %}fp-bg-recurring{% elif 'category' in u %}fp-bg-categories{% elif 'allocation' in u %}fp-bg-allocation{% elif 'debt' in u or 'loan' in u %}fp-bg-debt{% elif 'goal' in u %}fp-bg-goals{% elif 'investment' in u %}fp-bg-investments{% elif 'forecast' in u %}fp-bg-forecast{% elif 'insights' in u %}fp-bg-insights{% else %}fp-bg-settings{% endif %}">
     <main class="flex-1 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 max-w-6xl w-full mx-auto fp-fade-in">
-      <div class="flex items-center justify-between gap-3 mb-4">
+      <div class="fp-print-hide flex items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-2.5">
           <button
             id="sidebar-toggle"
@@ -179,7 +183,7 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="fp-print-hide flex flex-wrap items-center justify-between gap-4 mb-6">
         <h1 class="text-2xl font-bold text-[#23191B] tracking-tight">{% block page_title %}FinPilot{% endblock %}</h1>
         <div class="flex flex-wrap items-center gap-2.5">
           {% block header_actions %}{% endblock %}

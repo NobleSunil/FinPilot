@@ -731,3 +731,58 @@ input[type="month"]::-webkit-datetime-edit-year-field:focus {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+  }
+
+  #app-sidebar,
+  #sidebar-backdrop,
+  .fp-sidebar-arrow,
+  .fp-print-hide {
+    display: none !important;
+  }
+
+  .fp-main-shell,
+  #main-shell {
+    padding-left: 0 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .fp-card,
+  .fp-print-block {
+    background: #ffffff !important;
+    border-color: #d4d4d8 !important;
+    box-shadow: none !important;
+    color: #111111 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .fp-print-block *,
+  table,
+  th,
+  td {
+    color: #111111 !important;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

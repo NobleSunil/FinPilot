@@ -32,6 +32,9 @@ from planning.views import (
     loan_emi_preview_view,
     loan_repay_view,
     loan_simulate_view,
+    report_annual_view,
+    report_monthly_view,
+    reports_view,
 )
 
 urlpatterns = [
@@ -70,4 +73,7 @@ urlpatterns = [
     path("forecast/retirement/", forecast_retirement_view, name="forecast_retirement"),
     path("forecast/inflate/", forecast_inflate_view, name="forecast_inflate"),
     path("insights/", insights_view, name="insights"),
+    path("reports/", reports_view, name="reports"),
+    path("reports/monthly/", report_monthly_view, name="report_monthly"),
+    path("reports/annual/", report_annual_view, name="report_annual"),
 ]

@@ -1,0 +1,250 @@
+{% extends "app_base.html" %}
+{% load currency_tags %}
+{% block title %}Monthly Report · {{ report.month_label }} — FinPilot{% endblock %}
+{% block page_title %}Monthly Financial Report{% endblock %}
+{% block header_actions %}
+<a href="{% url 'reports' %}" class="fp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium">
+  <i data-lucide="arrow-left" class="w-4 h-4 text-[#C5A572]"></i>
+  <span>All Reports</span>
+</a>
+<button type="button" data-print-report class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold">
+  <i data-lucide="printer" class="w-4 h-4 text-[#C5A572]"></i>
+  <span>Print / Save as PDF</span>
+</button>
+{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="fp-card fp-print-block p-6">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#C5A572]/35 pb-4 mb-5">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#800020]">FinPilot Financial Statement</p>
+        <h2 class="fp-display text-2xl font-bold text-[#23191B] mt-1">{{ report.month_label }}</h2>
+        <p class="text-xs text-[#6E5D61] mt-1">
+          Prepared for <span class="font-semibold text-[#23191B]">{{ request.user.get_full_name|default:request.user.username }}</span> · Generated {{ report.generated_on|date:"d M Y" }}
+        </p>
+      </div>
+      <span class="text-xs px-3 py-1 rounded-full bg-[#FAF7F0] border border-[#C5A572]/55 text-[#6E5D61]">
+        Illustrative planning report, not financial advice.
+      </span>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums">
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Income</p>
+        <p class="fp-display text-lg font-bold text-[#15803D] mt-0.5">{{ report.income|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Expenses</p>
+        <p class="fp-display text-lg font-bold text-[#800020] mt-0.5">{{ report.expense|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Loan Interest</p>
+        <p class="fp-display text-lg font-bold text-[#23191B] mt-0.5">{{ report.interest_paid|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Monthly Surplus</p>
+        <p class="fp-display text-lg font-bold {% if report.surplus >= 0 %}text-[#15803D]{% else %}text-rose-700{% endif %} mt-0.5">{{ report.surplus|inr }}</p>
+      </div>
+      <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5">
+        <p class="text-xs text-[#6E5D61]">Savings Rate</p>
+        <p class="fp-display text-lg font-bold text-[#23191B] mt-0.5">{{ report.savings_rate }}%</p>
+      </div>
+    </div>
+  </div>
+
+  {% if not report.has_data %}
+    {% url 'transaction_create' as create_tx_url %}
+    {% include "components/empty_state.html" with icon="file-text" title="No transactions or budgets for this month" description="Record transactions or set budgets for this month to populate detailed tables. Current net worth and loan/goal snapshots are still shown below." action_url=create_tx_url action_label="Add Transaction" %}
+  {% else %}
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div class="fp-card fp-print-block overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#C5A572]/35">
+          <h3 class="text-sm font-semibold text-[#23191B]">Income by Category</h3>
+        </div>
+        {% if report.income_categories %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+              <tr><th class="px-4 py-2.5">Category</th><th class="px-4 py-2.5 text-right">Amount</th><th class="px-4 py-2.5 text-right">% Share</th></tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+              {% for row in report.income_categories %}
+              <tr><td class="px-4 py-2.5 font-medium">{{ row.name }}</td><td class="px-4 py-2.5 text-right text-[#15803D] font-semibold">{{ row.amount|inr }}</td><td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.share }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="p-5 text-sm text-[#6E5D61]">No income entries recorded for {{ report.month_label }}.</p>
+        {% endif %}
+      </div>
+
+      <div class="fp-card fp-print-block overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#C5A572]/35">
+          <h3 class="text-sm font-semibold text-[#23191B]">Expenses by Category</h3>
+        </div>
+        {% if report.expense_categories %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+              <tr><th class="px-4 py-2.5">Category</th><th class="px-4 py-2.5 text-right">Amount</th><th class="px-4 py-2.5 text-right">% Share</th></tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+              {% for row in report.expense_categories %}
+              <tr><td class="px-4 py-2.5 font-medium">{{ row.name }}</td><td class="px-4 py-2.5 text-right text-[#800020] font-semibold">{{ row.amount|inr }}</td><td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.share }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="p-5 text-sm text-[#6E5D61]">No expense entries recorded for {{ report.month_label }}.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="fp-card fp-print-block overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#C5A572]/35 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-[#23191B]">Budget Performance</h3>
+        <span class="text-xs text-[#6E5D61] tabular-nums">Total: {{ report.budget_totals.spent|inr }} / {{ report.budget_totals.limit|inr }} ({{ report.budget_totals.utilisation }}%)</span>
+      </div>
+      {% if report.budget_rows %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+            <tr>
+              <th class="px-4 py-2.5">Category</th>
+              <th class="px-4 py-2.5 text-right">Limit</th>
+              <th class="px-4 py-2.5 text-right">Spent</th>
+              <th class="px-4 py-2.5 text-right">% Utilised</th>
+              <th class="px-4 py-2.5 text-right">Over / Under</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+            {% for row in report.budget_rows %}
+            <tr>
+              <td class="px-4 py-2.5 font-medium">{{ row.category.name }}</td>
+              <td class="px-4 py-2.5 text-right">{{ row.limit_amount|inr }}</td>
+              <td class="px-4 py-2.5 text-right">{{ row.spent|inr }}</td>
+              <td class="px-4 py-2.5 text-right">{{ row.utilisation }}%</td>
+              <td class="px-4 py-2.5 text-right font-semibold {% if row.is_over %}text-rose-700{% else %}text-[#15803D]{% endif %}">
+                {% if row.is_over %}Over {{ row.abs_diff|inr }}{% else %}Under {{ row.abs_diff|inr }}{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="p-5 text-sm text-[#6E5D61]">No budgets configured for {{ report.month_label }}.</p>
+      {% endif %}
+    </div>
+
+    <div class="fp-card fp-print-block p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h3 class="text-sm font-semibold text-[#23191B]">Transfers Made ({{ report.month_label }})</h3>
+        <span class="text-xs font-semibold text-[#800020] tabular-nums">Total Transfers: {{ report.transfers.total|inr }}</span>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-4 text-xs tabular-nums">
+        <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5 space-y-1.5">
+          <div class="flex justify-between font-semibold text-[#23191B]"><span>Goals</span><span>{{ report.transfers.goals_total|inr }}</span></div>
+          {% for tx in report.transfers.goals %}
+            <div class="flex justify-between text-[#6E5D61]"><span>{{ tx.date|date:"d M" }} · {{ tx.goal.name }}</span><span>{{ tx.amount|inr }}</span></div>
+          {% empty %}<p class="text-[#6E5D61]">None</p>{% endfor %}
+        </div>
+        <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5 space-y-1.5">
+          <div class="flex justify-between font-semibold text-[#23191B]"><span>Investments</span><span>{{ report.transfers.investments_total|inr }}</span></div>
+          {% for tx in report.transfers.investments %}
+            <div class="flex justify-between text-[#6E5D61]"><span>{{ tx.date|date:"d M" }} · {{ tx.investment.name }}</span><span>{{ tx.amount|inr }}</span></div>
+          {% empty %}<p class="text-[#6E5D61]">None</p>{% endfor %}
+        </div>
+        <div class="rounded-xl border border-[#C5A572]/35 bg-[#FAF7F0] p-3.5 space-y-1.5">
+          <div class="flex justify-between font-semibold text-[#23191B]"><span>Loan Repayments</span><span>{{ report.transfers.loans_total|inr }}</span></div>
+          {% for tx in report.transfers.loans %}
+            <div class="flex justify-between text-[#6E5D61]"><span>{{ tx.date|date:"d M" }} · {{ tx.loan.name }}</span><span>{{ tx.amount|inr }}</span></div>
+          {% empty %}<p class="text-[#6E5D61]">None</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <div class="fp-card fp-print-block overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#C5A572]/35">
+        <h3 class="text-sm font-semibold text-[#23191B]">Debt Status per Loan</h3>
+      </div>
+      {% if report.loans %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+            <tr><th class="px-4 py-2.5">Loan</th><th class="px-4 py-2.5 text-right">Rate</th><th class="px-4 py-2.5 text-right">Outstanding</th></tr>
+          </thead>
+          <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+            {% for row in report.loans %}
+            <tr>
+              <td class="px-4 py-2.5 font-medium">{{ row.loan.name }}{% if row.is_closed %} <span class="text-xs text-[#15803D]">(Paid)</span>{% endif %}</td>
+              <td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.loan.annual_rate }}%</td>
+              <td class="px-4 py-2.5 text-right font-semibold text-[#800020]">{{ row.outstanding|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="p-5 text-sm text-[#6E5D61]">No loans recorded.</p>
+      {% endif %}
+    </div>
+
+    <div class="fp-card fp-print-block p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#C5A572]/30 pb-3">
+        <div>
+          <h3 class="text-sm font-semibold text-[#23191B]">Goals &amp; Emergency Coverage</h3>
+          <p class="text-xs text-[#6E5D61]">Emergency coverage: {{ report.net_worth_snapshot.emergency_coverage }} mo (target {{ report.net_worth_snapshot.emergency_target_months }} mo)</p>
+        </div>
+        <span class="text-xs font-semibold text-[#15803D] tabular-nums">{{ report.net_worth_snapshot.emergency_saved|inr }}</span>
+      </div>
+      {% if report.goals %}
+      <div class="space-y-3 text-xs tabular-nums">
+        {% for row in report.goals %}
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <span class="font-medium text-[#23191B]">{{ row.goal.name }}</span>
+            <span class="text-[#6E5D61]">{{ row.saved|inr }} / {{ row.goal.target_amount|inr }} ({{ row.percent }}%)</span>
+          </div>
+          {% include "components/progress_bar.html" with percent=row.percent %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-sm text-[#6E5D61]">No active goals configured.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if saved_plan %}
+  <div class="fp-card fp-print-block overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-[#C5A572]/35 flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-[#23191B]">Saved Allocation Plan ({{ report.month_label }})</h3>
+      <span class="text-xs text-[#6E5D61] tabular-nums">Income: {{ saved_plan.income|inr }}{% if saved_plan.is_deficit %} · Deficit{% endif %}</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-[#FAF7F0] text-[11px] uppercase tracking-wider text-[#6E5D61]">
+          <tr><th class="px-4 py-2.5">Bucket</th><th class="px-4 py-2.5 text-right">Amount</th><th class="px-4 py-2.5">Reason</th></tr>
+        </thead>
+        <tbody class="divide-y divide-[#C5A572]/20 tabular-nums">
+          {% for line in saved_plan.lines %}
+          <tr>
+            <td class="px-4 py-2.5 font-medium">{{ line.label }}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#800020]">{{ line.amount|inr }}</td>
+            <td class="px-4 py-2.5 text-xs text-[#6E5D61]">{{ line.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% include "planning/partials/report_networth_box.html" with nw=report.net_worth_snapshot %}
+</div>
+{% endblock %}
