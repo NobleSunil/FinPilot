@@ -1,0 +1,70 @@
+{% if page_obj.object_list %}
+<div class="space-y-4 fp-fade-in">
+  {% for fb in page_obj.object_list %}
+  <div class="fp-card p-5 space-y-3">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50">
+            {{ fb.get_category_display }}
+          </span>
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if fb.status == 'resolved' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% elif fb.status == 'reviewed' %}bg-amber-50 text-amber-800 border border-amber-200{% else %}bg-rose-50 text-[#800020] border border-rose-200{% endif %}">
+            {{ fb.get_status_display }}
+          </span>
+          <span class="text-xs text-[#6E5D61]">
+            From <strong class="text-[#23191B]">{{ fb.user.username }}</strong>
+            {% if fb.user.email %}({{ fb.user.email }}){% endif %}
+          </span>
+        </div>
+        <h2 class="text-base font-semibold text-[#23191B]">{{ fb.subject }}</h2>
+      </div>
+      <span class="text-xs text-[#6E5D61] whitespace-nowrap">{{ fb.created_at|date:"d M Y, H:i" }}</span>
+    </div>
+
+    <p class="text-sm text-[#23191B] whitespace-pre-line bg-[#FAF7F0]/60 rounded-xl p-3.5 border border-[#C5A572]/25">{{ fb.message }}</p>
+
+    <form method="post" action="{% url 'administration:feedback_update' fb.pk %}" class="grid grid-cols-1 sm:grid-cols-[160px_1fr_auto] gap-2.5 items-center pt-1">
+      {% csrf_token %}
+      <select
+        name="status"
+        aria-label="Feedback status for {{ fb.subject }}"
+        class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]"
+      >
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if fb.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <input
+        type="text"
+        name="admin_note"
+        value="{{ fb.admin_note }}"
+        maxlength="500"
+        aria-label="Admin note for {{ fb.subject }}"
+        placeholder="Optional note visible to user..."
+        class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]"
+      >
+      <button type="submit" class="fp-btn-secondary px-4 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap">
+        Update Status
+      </button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="mt-4 flex items-center justify-between text-xs text-[#6E5D61]">
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&status={{ status_filter|urlencode }}" class="fp-btn-secondary px-3 py-1.5 rounded-lg border">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&status={{ status_filter|urlencode }}" class="fp-btn-secondary px-3 py-1.5 rounded-lg border">Next</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% else %}
+  {% url 'administration:feedback_list' as reset_fb_url %}
+  {% include "components/empty_state.html" with icon="message-square" title="No user feedback yet" description="Feedback submitted by FinPilot users will appear here for review." action_url=reset_fb_url action_label="Refresh" %}
+{% endif %}

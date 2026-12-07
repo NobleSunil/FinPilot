@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from administration.models import AdminActionLog, DefaultCategory, SystemDefaults
+from administration.models import AdminActionLog, DefaultCategory, SystemDefaults, UserFeedback
 from administration.services import (
     add_default_category,
     delete_default_category,
@@ -195,15 +195,27 @@ class AdminPanelSecurityPrivacyTests(TestCase):
             "user_toggle_staff",
             "category_toggle",
             "category_delete",
+            "feedback_update",
         }
         default_cat = DefaultCategory.objects.first()
+        feedback_item = UserFeedback.objects.create(
+            user=self.normal,
+            category=UserFeedback.Category.GENERAL,
+            subject="URL RBAC Probe",
+            message="Feedback item for URL access test.",
+        )
 
         for pattern in admin_panel_urlpatterns:
             name = f"administration:{pattern.name}"
             raw = str(pattern.pattern)
             kwargs = {}
             if "<int:pk>" in raw:
-                pk_val = default_cat.pk if "categories" in raw else self.normal.pk
+                if "categories" in raw:
+                    pk_val = default_cat.pk
+                elif "feedback" in raw:
+                    pk_val = feedback_item.pk
+                else:
+                    pk_val = self.normal.pk
                 kwargs = {"pk": pk_val}
             url = reverse(name, kwargs=kwargs)
 
@@ -509,3 +521,66 @@ class AdminPanelSecurityPrivacyTests(TestCase):
             r2 = self.client.get(reverse("administration:user_list"))
         self.assertEqual(r2.status_code, 200)
         self.assertLessEqual(len(ctx_users), 12)
+
+    def test_unified_admin_urls_feedback_workflow_and_back_navigation(self):
+        self.assertEqual(reverse("administration:dashboard"), "/admin/")
+        self.assertEqual(reverse("admin:index"), "/dj-admin/")
+
+        self.client.logout()
+        self.assertEqual(
+            self.client.get(reverse("feedback")).status_code,
+            302,
+        )
+
+        other_user = User.objects.create_user(
+            username="p3_other", email="p3other@example.com", password="StrongPassword123!"
+        )
+        FinancialProfile.objects.create(user=other_user, onboarding_completed=True)
+
+        # User submits feedback and sees only their own submissions
+        self.client.force_login(self.normal)
+        self.assertEqual(self.client.get("/staff/").status_code, 404)
+        post_fb = self.client.post(
+            reverse("feedback"),
+            {
+                "category": UserFeedback.Category.BUG,
+                "subject": "USER_A_PRIVATE_SUBJECT",
+                "message": "Detailed bug steps from User A.",
+            },
+        )
+        self.assertRedirects(post_fb, reverse("feedback"))
+        fb = UserFeedback.objects.get(subject="USER_A_PRIVATE_SUBJECT")
+
+        self.client.force_login(other_user)
+        other_resp = self.client.get(reverse("feedback"))
+        self.assertEqual(other_resp.status_code, 200)
+        self.assertNotContains(other_resp, "USER_A_PRIVATE_SUBJECT")
+
+        # Back button exists across features and is omitted on root dashboard
+        for feature_url in ("/transactions/", "/budgets/", reverse("feedback")):
+            r = self.client.get(feature_url)
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, 'id="fp-back-btn"')
+        self.assertNotContains(self.client.get(reverse("dashboard")), 'id="fp-back-btn"')
+
+        # Admin reads and updates user feedback with audit logging
+        self.client.force_login(self.staff)
+        fb_list = self.client.get(reverse("administration:feedback_list"))
+        self.assertEqual(fb_list.status_code, 200)
+        self.assertContains(fb_list, "USER_A_PRIVATE_SUBJECT")
+        self.assertContains(fb_list, 'id="fp-back-btn"')
+
+        upd = self.client.post(
+            reverse("administration:feedback_update", kwargs={"pk": fb.pk}),
+            {"status": UserFeedback.Status.RESOLVED, "admin_note": "Fixed in next patch."},
+        )
+        self.assertRedirects(upd, reverse("administration:feedback_list"))
+        fb.refresh_from_db()
+        self.assertEqual(fb.status, UserFeedback.Status.RESOLVED)
+        self.assertEqual(fb.admin_note, "Fixed in next patch.")
+        self.assertEqual(fb.reviewed_by, self.staff)
+        self.assertTrue(
+            AdminActionLog.objects.filter(
+                action=AdminActionLog.Action.FEEDBACK_UPDATED, target_user=self.normal
+            ).exists()
+        )

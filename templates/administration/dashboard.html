@@ -6,6 +6,10 @@
   <i data-lucide="users" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
   <span>Manage Users</span>
 </a>
+<a href="{% url 'administration:feedback_list' %}" class="fp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium">
+  <i data-lucide="message-square" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
+  <span>User Feedback ({{ stats.new_feedback_count }} New)</span>
+</a>
 <a href="{% url 'administration:defaults' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
   <i data-lucide="sliders" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
   <span>System Defaults</span>
@@ -21,7 +25,7 @@
   {% include "components/summary_card.html" with label="Total Users" value=stats.total_users icon="users" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Active: "|add:stats.active_users|stringformat:"s"|add:" · Inactive: "|add:stats.inactive_users|stringformat:"s" %}
   {% include "components/summary_card.html" with label="New Signups (30d)" value=stats.new_users_30d icon="user-plus" icon_bg="bg-[#FAF7F0] text-[#15803D]" subtext="Last 7 days: "|add:stats.new_users_7d|stringformat:"s" %}
   {% include "components/summary_card.html" with label="Active (30d) / Onboarded" value=stats.active_30d_users icon="activity" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Onboarded accounts: "|add:stats.onboarded_users|stringformat:"s" %}
-  {% include "components/summary_card.html" with label="Staff Accounts" value=stats.staff_count icon="shield" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Platform operators" %}
+  {% include "components/summary_card.html" with label="Admin Accounts" value=stats.staff_count icon="shield" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Platform operators" %}
 </div>
 
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

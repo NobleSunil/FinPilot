@@ -1,0 +1,65 @@
+{% extends "app_base.html" %}
+{% block title %}Send Feedback — FinPilot{% endblock %}
+{% block page_title %}Send Feedback{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-5 gap-6">
+  <div class="lg:col-span-2 fp-card p-6 h-fit">
+    <h2 class="text-base font-semibold text-[#23191B] mb-1">Share Your Thoughts</h2>
+    <p class="text-xs text-[#6E5D61] mb-4">Report an issue, request a feature, or share suggestions directly with the FinPilot admin.</p>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-[#800020]">
+        {% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      {% for field in form %}
+        {% include "components/form_field.html" with field=field %}
+      {% endfor %}
+      <div class="pt-1 flex justify-end">
+        <button type="submit" class="fp-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-semibold">
+          <i data-lucide="send" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
+          <span>Submit Feedback</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="lg:col-span-3 fp-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-[#C5A572]/35 flex items-center justify-between">
+      <h2 class="text-base font-semibold text-[#23191B]">Your Submitted Feedback</h2>
+      <span class="text-xs text-[#6E5D61]">Latest 20</span>
+    </div>
+    {% if feedback_list %}
+    <ul class="divide-y divide-[#C5A572]/20">
+      {% for fb in feedback_list %}
+      <li class="p-5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50">
+              {{ fb.get_category_display }}
+            </span>
+            <h3 class="text-sm font-semibold text-[#23191B]">{{ fb.subject }}</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if fb.status == 'resolved' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% elif fb.status == 'reviewed' %}bg-amber-50 text-amber-800 border border-amber-200{% else %}bg-rose-50 text-[#800020] border border-rose-200{% endif %}">
+              {{ fb.get_status_display }}
+            </span>
+            <span class="text-xs text-[#6E5D61]">{{ fb.created_at|date:"d M Y, H:i" }}</span>
+          </div>
+        </div>
+        <p class="text-sm text-[#23191B]/90 whitespace-pre-line">{{ fb.message }}</p>
+        {% if fb.admin_note %}
+        <div class="rounded-xl bg-[#FAF7F0] border border-[#C5A572]/40 px-3.5 py-2.5 text-xs text-[#23191B]">
+          <span class="font-semibold text-[#800020]">Admin reply:</span> {{ fb.admin_note }}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="p-6 text-sm text-[#6E5D61]">You haven't submitted any feedback yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

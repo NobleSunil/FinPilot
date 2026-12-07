@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% block title %}User Feedback — Admin — FinPilot{% endblock %}
+{% block page_title %}User Feedback{% endblock %}
+{% block content %}
+<p class="text-xs text-[#6E5D61] mb-4">
+  Read bug reports, feature requests, and feedback sent by FinPilot users.
+</p>
+
+<div class="fp-card p-4 mb-5">
+  <form
+    method="get"
+    action="{% url 'administration:feedback_list' %}"
+    hx-get="{% url 'administration:feedback_list' %}"
+    hx-target="#admin-feedback-list-container"
+    hx-push-url="true"
+    hx-trigger="change, keyup delay:300ms from:input[name='q'], submit"
+    class="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr_auto] gap-3 items-center"
+  >
+    <input
+      type="text"
+      name="q"
+      value="{{ q }}"
+      aria-label="Search feedback by username, subject, or message"
+      placeholder="Search username, subject, or message..."
+      class="w-full min-w-0 rounded-xl border border-[#C5A572]/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]"
+    >
+    <select
+      name="status"
+      aria-label="Filter feedback by status"
+      class="w-full min-w-0 rounded-xl border border-[#C5A572]/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]"
+    >
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <a href="{% url 'administration:feedback_list' %}" class="fp-btn-secondary px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#C5A572]" aria-hidden="true"></i>
+      <span>Reset</span>
+    </a>
+  </form>
+</div>
+
+<div id="admin-feedback-list-container">
+  {% include "administration/partials/feedback_list.html" %}
+</div>
+{% endblock %}

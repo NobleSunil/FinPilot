@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from accounts.models import FinancialProfile
 from accounts.validators import SYSTEM_DEFAULT_PROFILE_FIELDS
-from administration.models import AdminActionLog, DefaultCategory, SystemDefaults
+from administration.models import AdminActionLog, DefaultCategory, SystemDefaults, UserFeedback
 from finance.models import Goal, Investment, Loan, Transaction
 
 User = get_user_model()
@@ -79,6 +79,8 @@ def platform_stats(now=None) -> dict:
         "loans_count": Loan.objects.count(),
         "goals_count": Goal.objects.count(),
         "investments_count": Investment.objects.count(),
+        "new_feedback_count": UserFeedback.objects.filter(status=UserFeedback.Status.NEW).count(),
+        "total_feedback_count": UserFeedback.objects.count(),
         "signups_6m": {"labels": labels, "values": values},
     }
 
@@ -231,3 +233,38 @@ def delete_default_category(actor, cat: DefaultCategory) -> None:
             AdminActionLog.Action.CATEGORY_DELETED,
             detail=detail,
         )
+
+
+def submit_feedback(user, *, category: str, subject: str, message: str) -> UserFeedback:
+    """Record a user-submitted feedback item."""
+    fb = UserFeedback(
+        user=user,
+        category=category,
+        subject=(subject or "").strip(),
+        message=(message or "").strip(),
+    )
+    fb.full_clean()
+    fb.save()
+    return fb
+
+
+def update_feedback_status(
+    actor, feedback: UserFeedback, *, status: str, admin_note: str = ""
+) -> UserFeedback:
+    """Update a feedback status/note atomically with an audit log entry."""
+    _require_active_staff(actor)
+    if status not in UserFeedback.Status.values:
+        raise ValidationError("Invalid feedback status.")
+    with transaction.atomic():
+        feedback.status = status
+        feedback.admin_note = (admin_note or "").strip()[:500]
+        feedback.reviewed_by = actor
+        feedback.full_clean()
+        feedback.save(update_fields=["status", "admin_note", "reviewed_by", "updated_at"])
+        log_action(
+            actor,
+            AdminActionLog.Action.FEEDBACK_UPDATED,
+            target=feedback.user,
+            detail=f"#{feedback.pk}: {feedback.status}",
+        )
+        return feedback

@@ -1,6 +1,6 @@
 from django import forms
 
-from administration.models import DefaultCategory, SystemDefaults
+from administration.models import DefaultCategory, SystemDefaults, UserFeedback
 
 
 class SystemDefaultsForm(forms.ModelForm):
@@ -59,3 +59,42 @@ class DefaultCategoryForm(forms.ModelForm):
         if cleaned.get("kind") == DefaultCategory.Kind.INCOME:
             cleaned["is_essential"] = False
         return cleaned
+
+
+class UserFeedbackForm(forms.ModelForm):
+    class Meta:
+        model = UserFeedback
+        fields = ("category", "subject", "message")
+        labels = {
+            "category": "Feedback Type",
+            "subject": "Subject",
+            "message": "Your Message",
+        }
+        widgets = {
+            "subject": forms.TextInput(
+                attrs={"placeholder": "Short summary (e.g., Report PDF alignment or feature idea)"}
+            ),
+            "message": forms.Textarea(
+                attrs={
+                    "rows": 4,
+                    "placeholder": (
+                        "Share bugs, suggestions, or general feedback with FinPilot admins..."
+                    ),
+                }
+            ),
+        }
+
+
+class FeedbackUpdateForm(forms.ModelForm):
+    class Meta:
+        model = UserFeedback
+        fields = ("status", "admin_note")
+        labels = {
+            "status": "Status",
+            "admin_note": "Admin Note (visible to user)",
+        }
+        widgets = {
+            "admin_note": forms.TextInput(
+                attrs={"placeholder": "Optional short response or status note"}
+            ),
+        }

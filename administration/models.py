@@ -17,13 +17,14 @@ class AdminActionLog(models.Model):
     class Action(models.TextChoices):
         USER_ACTIVATED = "user_activated", "User Activated"
         USER_DEACTIVATED = "user_deactivated", "User Deactivated"
-        STAFF_GRANTED = "staff_granted", "Staff Granted"
-        STAFF_REVOKED = "staff_revoked", "Staff Revoked"
+        STAFF_GRANTED = "staff_granted", "Admin Granted"
+        STAFF_REVOKED = "staff_revoked", "Admin Revoked"
         DEFAULTS_UPDATED = "defaults_updated", "Defaults Updated"
         CATEGORY_ADDED = "category_added", "Category Added"
         CATEGORY_UPDATED = "category_updated", "Category Updated"
         CATEGORY_TOGGLED = "category_toggled", "Category Toggled"
         CATEGORY_DELETED = "category_deleted", "Category Deleted"
+        FEEDBACK_UPDATED = "feedback_updated", "Feedback Updated"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -160,3 +161,53 @@ class DefaultCategory(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.get_kind_display()})"
+
+
+class UserFeedback(models.Model):
+    class Category(models.TextChoices):
+        GENERAL = "general", "General Feedback"
+        BUG = "bug", "Bug Report"
+        FEATURE = "feature", "Feature Request"
+        IMPROVEMENT = "improvement", "Improvement Idea"
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        REVIEWED = "reviewed", "Reviewed"
+        RESOLVED = "resolved", "Resolved"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="feedbacks",
+    )
+    category = models.CharField(
+        max_length=24,
+        choices=Category.choices,
+        default=Category.GENERAL,
+    )
+    subject = models.CharField(max_length=120)
+    message = models.TextField(max_length=2000)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.NEW,
+    )
+    admin_note = models.CharField(max_length=500, blank=True, default="")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_feedbacks",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "-created_at"]),
+        ]
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.user.username}: {self.subject}"

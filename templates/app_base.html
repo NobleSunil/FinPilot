@@ -112,12 +112,16 @@
             <i data-lucide="file-text" class="w-4 h-4 shrink-0 {% if 'report' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Reports</span>
           </a>
+          <a href="{% url 'feedback' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if request.resolver_match.url_name == 'feedback' %}fp-side-link-active{% endif %}" {% if request.resolver_match.url_name == 'feedback' %}aria-current="page"{% endif %}>
+            <i data-lucide="message-square-plus" class="w-4 h-4 shrink-0 {% if request.resolver_match.url_name == 'feedback' %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
+            <span>Send Feedback</span>
+          </a>
         </div>
       </div>
 
       {% if request.user.is_staff %}
       <div class="pt-4 border-t border-[#C5A572]/20">
-        <p class="fp-side-heading px-3 mb-2">Administration</p>
+        <p class="fp-side-heading px-3 mb-2">Admin</p>
         <div class="space-y-1">
           <a href="{% url 'administration:dashboard' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if request.resolver_match.view_name == 'administration:dashboard' %}fp-side-link-active{% endif %}" {% if request.resolver_match.view_name == 'administration:dashboard' %}aria-current="page"{% endif %}>
             <i data-lucide="shield" class="w-4 h-4 shrink-0 {% if request.resolver_match.view_name == 'administration:dashboard' %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
@@ -126,6 +130,10 @@
           <a href="{% url 'administration:user_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'administration:user' in request.resolver_match.view_name %}fp-side-link-active{% endif %}" {% if 'administration:user' in request.resolver_match.view_name %}aria-current="page"{% endif %}>
             <i data-lucide="users" class="w-4 h-4 shrink-0 {% if 'administration:user' in request.resolver_match.view_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Users</span>
+          </a>
+          <a href="{% url 'administration:feedback_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'administration:feedback' in request.resolver_match.view_name %}fp-side-link-active{% endif %}" {% if 'administration:feedback' in request.resolver_match.view_name %}aria-current="page"{% endif %}>
+            <i data-lucide="message-square" class="w-4 h-4 shrink-0 {% if 'administration:feedback' in request.resolver_match.view_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
+            <span>User Feedback</span>
           </a>
           <a href="{% url 'administration:defaults' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if request.resolver_match.view_name == 'administration:defaults' %}fp-side-link-active{% endif %}" {% if request.resolver_match.view_name == 'administration:defaults' %}aria-current="page"{% endif %}>
             <i data-lucide="sliders" class="w-4 h-4 shrink-0 {% if request.resolver_match.view_name == 'administration:defaults' %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
@@ -165,6 +173,22 @@
             <i data-lucide="compass" class="w-4 h-4 text-[#C5A572]"></i>
             <span class="fp-display text-sm">FinPilot</span>
           </a>
+          {% if v != 'dashboard' %}
+            {% if 'administration:' in v and v != 'administration:dashboard' %}
+              {% url 'administration:dashboard' as default_back_url %}
+            {% else %}
+              {% url 'dashboard' as default_back_url %}
+            {% endif %}
+            <a
+              id="fp-back-btn"
+              href="{% block back_url %}{{ default_back_url }}{% endblock %}"
+              class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 backdrop-blur-md text-xs font-semibold text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
+              aria-label="Go back"
+            >
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-[#C5A572]" aria-hidden="true"></i>
+              <span>Back</span>
+            </a>
+          {% endif %}
         </div>
 
         <div class="relative ml-auto">
@@ -197,6 +221,10 @@
             <a href="{% url 'category_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#23191B] hover:bg-[#FAF7F0] hover:text-[#800020] transition-colors">
               <i data-lucide="tags" class="w-4 h-4 text-[#C5A572]"></i>
               <span>Categories</span>
+            </a>
+            <a href="{% url 'feedback' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#23191B] hover:bg-[#FAF7F0] hover:text-[#800020] transition-colors">
+              <i data-lucide="message-square-plus" class="w-4 h-4 text-[#C5A572]"></i>
+              <span>Send Feedback</span>
             </a>
             <a href="{% url 'password_change' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#23191B] hover:bg-[#FAF7F0] hover:text-[#800020] transition-colors">
               <i data-lucide="key-round" class="w-4 h-4 text-[#C5A572]"></i>

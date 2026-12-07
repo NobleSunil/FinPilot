@@ -3,7 +3,7 @@
 {% block page_title %}User Accounts{% endblock %}
 {% block content %}
 <p class="text-xs text-[#6E5D61] mb-4">
-  Activate, deactivate, or manage staff access. Aggregate account metadata only—no balances or personal records are shown.
+  Activate, deactivate, or manage admin access. Aggregate account metadata only—no balances or personal records are shown.
 </p>
 
 <div class="fp-card p-4 mb-5">
@@ -32,7 +32,7 @@
       <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Users</option>
       <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
       <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Only</option>
-      <option value="staff" {% if status_filter == 'staff' %}selected{% endif %}>Staff Only</option>
+      <option value="staff" {% if status_filter == 'staff' %}selected{% endif %}>Admin Only</option>
     </select>
     <a href="{% url 'administration:user_list' %}" class="fp-btn-secondary px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
       <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#C5A572]" aria-hidden="true"></i>

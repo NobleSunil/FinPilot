@@ -30,9 +30,9 @@
           </td>
           <td class="px-4 py-3 whitespace-nowrap">
             {% if u.is_superuser %}
-              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#800020] text-[#FAF7F0]">Superuser</span>
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#800020] text-[#FAF7F0]">Super Admin</span>
             {% elif u.is_staff %}
-              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#800020] border border-[#C5A572]">Staff</span>
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#800020] border border-[#C5A572]">Admin</span>
             {% else %}
               <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#6E5D61] border border-[#C5A572]/40">User</span>
             {% endif %}
@@ -55,12 +55,12 @@
                 <button
                   type="button"
                   data-confirm-delete
-                  data-confirm-title="{% if u.is_staff %}Revoke Staff Access{% else %}Grant Staff Access{% endif %}"
-                  data-confirm-label="{% if u.is_staff %}Revoke Staff{% else %}Grant Staff{% endif %}"
+                  data-confirm-title="{% if u.is_staff %}Revoke Admin Access{% else %}Grant Admin Access{% endif %}"
+                  data-confirm-label="{% if u.is_staff %}Revoke Admin{% else %}Grant Admin{% endif %}"
                   data-delete-url="{% url 'administration:user_toggle_staff' u.pk %}"
-                  data-delete-message="{% if u.is_staff %}Revoke staff permissions from '{{ u.username }}'?{% else %}Grant staff panel access to '{{ u.username }}'?{% endif %}"
+                  data-delete-message="{% if u.is_staff %}Revoke admin permissions from '{{ u.username }}'?{% else %}Grant admin dashboard access to '{{ u.username }}'?{% endif %}"
                   class="text-xs font-semibold text-[#800020] hover:underline"
-                >{% if u.is_staff %}Revoke Staff{% else %}Grant Staff{% endif %}</button>
+                >{% if u.is_staff %}Revoke Admin{% else %}Grant Admin{% endif %}</button>
               {% endif %}
             {% else %}
               <span class="text-xs text-[#6E5D61]">You</span>

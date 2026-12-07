@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from administration.models import AdminActionLog
+from administration.models import AdminActionLog, UserFeedback
 from finance.models import (
     Budget,
     Category,
@@ -328,6 +328,30 @@ class Command(BaseCommand):
                 action=AdminActionLog.Action.USER_ACTIVATED,
                 target_user=user,
                 detail=user.username,
+            )
+
+        if UserFeedback.objects.count() == 0:
+            UserFeedback.objects.create(
+                user=user,
+                category=UserFeedback.Category.FEATURE,
+                subject="CSV export for monthly reports",
+                message=(
+                    "It would be helpful to export monthly spending summaries to CSV "
+                    "alongside PDF printing."
+                ),
+                status=UserFeedback.Status.NEW,
+            )
+            UserFeedback.objects.create(
+                user=user,
+                category=UserFeedback.Category.GENERAL,
+                subject="Clean salary allocation breakdown",
+                message=(
+                    "The 8-step waterfall makes EMI and emergency fund priorities "
+                    "very easy to understand."
+                ),
+                status=UserFeedback.Status.REVIEWED,
+                reviewed_by=manager_user,
+                admin_note="Thanks! Noted for our upcoming release.",
             )
 
         self.stdout.write(self.style.SUCCESS("Demo data seeded for user 'demo'."))

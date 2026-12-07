@@ -3,7 +3,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 
 from accounts.models import User
-from administration.models import AdminActionLog, DefaultCategory, SystemDefaults
+from administration.models import AdminActionLog, DefaultCategory, SystemDefaults, UserFeedback
 
 # Privacy policy: NO personal financial or profile models (Transaction, Budget,
 # RecurringItem, Category, Loan, Goal, Investment, FinancialProfile, AllocationPlan)
@@ -61,3 +61,14 @@ class DefaultCategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "kind", "is_essential", "is_active")
     list_filter = ("kind", "is_essential", "is_active")
     search_fields = ("name",)
+
+
+@admin.register(UserFeedback)
+class UserFeedbackAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "user", "category", "subject", "status", "reviewed_by")
+    list_filter = ("status", "category")
+    search_fields = ("user__username", "subject", "message")
+    readonly_fields = ("user", "category", "subject", "message", "created_at", "updated_at")
+
+    def has_add_permission(self, request):
+        return False

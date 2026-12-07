@@ -21,6 +21,7 @@ else:
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 ADMIN_URL = env("ADMIN_URL", default="admin/")
+DJANGO_ADMIN_URL = env("DJANGO_ADMIN_URL", default="dj-admin/")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

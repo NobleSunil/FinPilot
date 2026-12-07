@@ -1,6 +1,8 @@
 from django.urls import path
 
 from administration.views import (
+    admin_feedback_list_view,
+    admin_feedback_update_view,
     staff_audit_list_view,
     staff_category_create_view,
     staff_category_delete_view,
@@ -36,4 +38,6 @@ urlpatterns = [
     path("categories/<int:pk>/toggle/", staff_category_toggle_view, name="category_toggle"),
     path("categories/<int:pk>/delete/", staff_category_delete_view, name="category_delete"),
     path("audit/", staff_audit_list_view, name="audit_list"),
+    path("feedback/", admin_feedback_list_view, name="feedback_list"),
+    path("feedback/<int:pk>/update/", admin_feedback_update_view, name="feedback_update"),
 ]

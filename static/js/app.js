@@ -78,6 +78,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const userMenuBtn = document.getElementById("user-menu-toggle");
   const userMenuPanel = document.getElementById("user-menu-panel");
+
+  const backBtn = document.getElementById("fp-back-btn");
+  if (backBtn) {
+    backBtn.addEventListener("click", (event) => {
+      const ref = document.referrer;
+      let sameOriginRef = false;
+      if (ref) {
+        try {
+          sameOriginRef =
+            new URL(ref).origin === window.location.origin && ref !== window.location.href;
+        } catch {
+          sameOriginRef = false;
+        }
+      }
+      if (sameOriginRef && window.history.length > 1) {
+        event.preventDefault();
+        window.history.back();
+      }
+    });
+  }
   if (userMenuBtn && userMenuPanel) {
     userMenuBtn.addEventListener("click", (event) => {
       event.stopPropagation();
