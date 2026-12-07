@@ -7,14 +7,14 @@ from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
-from finance.models import Goal, Investment, Loan, RecurringItem, Transaction
+from finance.models import Goal, Investment, RecurringItem, Transaction
 from finance.services import (
     avg_monthly_essential,
     avg_monthly_surplus,
     get_budget_summary,
     get_dashboard_summary,
-    goal_status,
-    loan_status,
+    list_goal_statuses,
+    list_loan_statuses,
 )
 from planning.calculators.allocation import (
     AllocationConfig,
@@ -96,8 +96,8 @@ def allocation_inputs(user, today: date | None = None) -> AllocationInput:
     )
 
     loan_inputs: list[LoanInput] = []
-    for loan in Loan.objects.filter(user=user):
-        st = loan_status(loan)
+    for st in list_loan_statuses(user):
+        loan = st["loan"]
         if st["outstanding"] > ZERO:
             loan_inputs.append(
                 LoanInput(
@@ -109,22 +109,23 @@ def allocation_inputs(user, today: date | None = None) -> AllocationInput:
                 )
             )
 
-    emg_goal = Goal.objects.filter(
-        user=user, goal_type=Goal.GoalType.EMERGENCY, is_active=True
-    ).first()
-    if emg_goal:
-        emg_saved = goal_status(emg_goal, today=today)["saved"]
-        emg_target = emg_goal.target_amount
+    all_goal_statuses = [st for st in list_goal_statuses(user, today=today) if st["goal"].is_active]
+    emg_status = next(
+        (st for st in all_goal_statuses if st["goal"].goal_type == Goal.GoalType.EMERGENCY),
+        None,
+    )
+    if emg_status:
+        emg_saved = emg_status["saved"]
+        emg_target = emg_status["goal"].target_amount
     else:
         emg_saved = ZERO
         emg_target = emergency_target(essentials, profile.emergency_months)
 
     goal_inputs: list[GoalInput] = []
-    other_goals = Goal.objects.filter(user=user, is_active=True).exclude(
-        goal_type=Goal.GoalType.EMERGENCY
-    )
-    for goal in other_goals:
-        gst = goal_status(goal, today=today)
+    for gst in all_goal_statuses:
+        goal = gst["goal"]
+        if goal.goal_type == Goal.GoalType.EMERGENCY:
+            continue
         remaining = max(ZERO, goal.target_amount - gst["saved"])
         req_monthly = gst["required_monthly"] if gst["required_monthly"] is not None else ZERO
         if remaining > ZERO:
@@ -158,12 +159,12 @@ def allocation_inputs(user, today: date | None = None) -> AllocationInput:
     )
 
 
-def build_snapshot(user, today: date | None = None) -> dict:
+def build_snapshot(user, today: date | None = None, dash: dict | None = None) -> dict:
     """Build aggregated user financial snapshot for pure-Python insight rules."""
     today = today or timezone.localdate()
     month_first = today.replace(day=1)
     profile, _ = FinancialProfile.objects.get_or_create(user=user)
-    dash = get_dashboard_summary(user, today=today)
+    dash = dash or get_dashboard_summary(user, today=today)
     budget_summary = get_budget_summary(user, month_first)
     avg_essential = avg_monthly_essential(user)
     avg_surplus = avg_monthly_surplus(user)
@@ -223,33 +224,28 @@ def build_snapshot(user, today: date | None = None) -> dict:
                 best_delta = delta
                 top_increasing_category = cat_name
 
-    loan_rows = []
-    for loan in Loan.objects.filter(user=user):
-        lst = loan_status(loan)
-        loan_rows.append(
-            {
-                "name": loan.name,
-                "outstanding": lst["outstanding"],
-                "annual_rate": loan.annual_rate,
-                "emi": loan.emi_amount,
-            }
-        )
+    loan_rows = [
+        {
+            "name": lst["loan"].name,
+            "outstanding": lst["outstanding"],
+            "annual_rate": lst["loan"].annual_rate,
+            "emi": lst["loan"].emi_amount,
+        }
+        for lst in list_loan_statuses(user)
+    ]
 
-    goal_rows = []
-    for goal in Goal.objects.filter(user=user, is_active=True).exclude(
-        goal_type=Goal.GoalType.EMERGENCY
-    ):
-        gst = goal_status(goal, today=today)
-        goal_rows.append(
-            {
-                "name": goal.name,
-                "feasibility": goal_feasibility(gst["required_monthly"], avg_surplus),
-            }
-        )
-
-    has_emergency_goal = Goal.objects.filter(
-        user=user, goal_type=Goal.GoalType.EMERGENCY, is_active=True
-    ).exists()
+    all_goal_statuses = [st for st in list_goal_statuses(user, today=today) if st["goal"].is_active]
+    has_emergency_goal = any(
+        st["goal"].goal_type == Goal.GoalType.EMERGENCY for st in all_goal_statuses
+    )
+    goal_rows = [
+        {
+            "name": gst["goal"].name,
+            "feasibility": goal_feasibility(gst["required_monthly"], avg_surplus),
+        }
+        for gst in all_goal_statuses
+        if gst["goal"].goal_type != Goal.GoalType.EMERGENCY
+    ]
 
     nonessential_items = RecurringItem.objects.filter(
         user=user,

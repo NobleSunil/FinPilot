@@ -357,7 +357,6 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
 
 /* Primary Burgundy Buttons & Secondary Ivory/Gold Buttons */
 .fp-btn-primary,
-.fp-btn-dark,
 .fp-btn-secondary {
   transition:
     transform 190ms var(--fp-ease),
@@ -366,16 +365,14 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
     border-color 190ms var(--fp-ease);
 }
 
-.fp-btn-primary,
-.fp-btn-dark {
+.fp-btn-primary {
   background: linear-gradient(135deg, #800020 0%, #630019 100%);
   border: 1px solid rgba(197, 165, 114, 0.4);
   color: #FAF7F0;
   box-shadow: 0 3px 10px rgba(128, 0, 32, 0.28);
 }
 
-.fp-btn-primary:hover,
-.fp-btn-dark:hover {
+.fp-btn-primary:hover {
   transform: translateY(-2px);
   border-color: #C5A572;
   box-shadow: 0 10px 22px -6px rgba(128, 0, 32, 0.44);
@@ -395,7 +392,6 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
 }
 
 .fp-btn-primary:active,
-.fp-btn-dark:active,
 .fp-btn-secondary:active {
   transform: scale(0.98);
 }

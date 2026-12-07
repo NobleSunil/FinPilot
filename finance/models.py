@@ -372,6 +372,9 @@ class Budget(models.Model):
     )
 
     class Meta:
+        indexes = [
+            models.Index(fields=["user", "month"]),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["user", "category", "month"],

@@ -1126,3 +1126,74 @@ class ReportTests(DjangoTestCase):
         empty_y = self.client.get(reverse("report_annual"), {"year": 2019})
         self.assertEqual(empty_y.status_code, 200)
         self.assertContains(empty_y, "No ledger activity recorded for this year")
+
+
+class PerformanceQueryTests(DjangoTestCase):
+    def setUp(self):
+        self.User = get_user_model()
+        self.user = self.User.objects.create_user(
+            username="perf_u", email="perf@example.com", password="Password123!"
+        )
+        FinancialProfile.objects.create(
+            user=self.user, onboarding_completed=True, opening_balance=Decimal("50000.00")
+        )
+        seed_default_categories(self.user)
+        today = timezone.localdate()
+        sal = Category.objects.get(user=self.user, name="Salary", kind="income")
+        food = Category.objects.get(user=self.user, name="Food & Groceries", kind="expense")
+        for i in range(20):
+            Transaction.objects.create(
+                user=self.user,
+                kind=Transaction.Kind.EXPENSE if i % 5 else Transaction.Kind.INCOME,
+                category=food if i % 5 else sal,
+                amount=Decimal("1000.00") if i % 5 else Decimal("50000.00"),
+                date=today,
+                description=f"Item {i}",
+            )
+        for i in range(5):
+            Loan.objects.create(
+                user=self.user,
+                name=f"Loan {i}",
+                original_amount=Decimal("50000.00"),
+                annual_rate=Decimal("11.00"),
+                tenure_months=12,
+                emi_amount=Decimal("4419.00"),
+            )
+            Goal.objects.create(
+                user=self.user,
+                name=f"Goal {i}",
+                target_amount=Decimal("40000.00"),
+                initial_saved=Decimal("5000.00"),
+            )
+            Investment.objects.create(
+                user=self.user,
+                name=f"Inv {i}",
+                category=Investment.CategoryChoice.INDEX,
+                initial_invested=Decimal("10000.00"),
+                current_value=Decimal("12000.00"),
+            )
+        self.client.login(username="perf_u", password="Password123!")
+
+    def test_page_query_counts_bounded(self):
+        cases = [
+            ("dashboard", 45),
+            ("transaction_list", 12),
+            ("debt_list", 10),
+            ("goal_list", 20),
+            ("investment_list", 10),
+            ("allocation", 30),
+            ("report_monthly", 30),
+        ]
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        for url_name, max_queries in cases:
+            with self.subTest(url_name=url_name):
+                with CaptureQueriesContext(connection) as ctx:
+                    resp = self.client.get(reverse(url_name))
+                self.assertEqual(resp.status_code, 200)
+                self.assertLessEqual(
+                    len(ctx),
+                    max_queries,
+                    f"{url_name} ran {len(ctx)} queries (limit {max_queries})",
+                )

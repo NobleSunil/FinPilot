@@ -163,23 +163,12 @@ def _shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
     return total_months // 12, (total_months % 12) + 1
 
 
-def loan_status(loan: Loan) -> dict:
-    """Compute live loan outstanding, interest/principal paid, and remaining months."""
-    transfers = list(
-        Transaction.objects.filter(
-            user_id=loan.user_id,
-            kind=Transaction.Kind.TRANSFER,
-            loan=loan,
-        )
-        .order_by("date", "id")
-        .values_list("date", "amount")
-    )
+def _build_loan_status(loan: Loan, transfers: list[tuple[date, Decimal]]) -> dict:
     applied = apply_repayments(loan.opening_outstanding, loan.annual_rate, transfers)
     outstanding = applied["outstanding"]
     sched = amortisation_schedule(outstanding, loan.annual_rate, loan.emi_amount)
     remaining_months = sched["summary"]["months"] if sched["summary"]["paid_off"] else None
     paid_pct = budget_utilisation(applied["principal_paid"], loan.opening_outstanding)
-
     return {
         "loan": loan,
         "outstanding": outstanding,
@@ -194,16 +183,45 @@ def loan_status(loan: Loan) -> dict:
     }
 
 
-def goal_status(goal: Goal, today: date | None = None) -> dict:
-    """Compute live saved amount, progress %, required monthly, and ETA months."""
-    today = today or timezone.localdate()
-    linked_total = (
+def loan_status(loan: Loan) -> dict:
+    """Compute live loan outstanding, interest/principal paid, and remaining months."""
+    transfers = list(
         Transaction.objects.filter(
-            user_id=goal.user_id,
+            user_id=loan.user_id,
             kind=Transaction.Kind.TRANSFER,
-            goal=goal,
-        ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
+            loan=loan,
+        )
+        .order_by("date", "id")
+        .values_list("date", "amount")
     )
+    return _build_loan_status(loan, transfers)
+
+
+def list_loan_statuses(user) -> list[dict]:
+    """Compute loan_status for all of a user's loans in 2 queries total."""
+    loans = list(Loan.objects.filter(user=user))
+    if not loans:
+        return []
+    transfers_by_loan: dict[int, list[tuple[date, Decimal]]] = defaultdict(list)
+    for loan_id, tx_date, amount in (
+        Transaction.objects.filter(
+            user=user,
+            kind=Transaction.Kind.TRANSFER,
+            loan__isnull=False,
+        )
+        .order_by("date", "id")
+        .values_list("loan_id", "date", "amount")
+    ):
+        transfers_by_loan[loan_id].append((tx_date, amount))
+    return [_build_loan_status(ln, transfers_by_loan[ln.id]) for ln in loans]
+
+
+def _build_goal_status(
+    goal: Goal,
+    linked_total: Decimal,
+    recent_totals: list[Decimal],
+    today: date,
+) -> dict:
     saved = goal.initial_saved + linked_total
     percent = budget_utilisation(saved, goal.target_amount)
 
@@ -215,18 +233,7 @@ def goal_status(goal: Goal, today: date | None = None) -> dict:
         months_until = max(1, months_diff)
         req_monthly = required_monthly(goal.target_amount, saved, months_until)
 
-    recent_months = (
-        Transaction.objects.filter(
-            user_id=goal.user_id,
-            kind=Transaction.Kind.TRANSFER,
-            goal=goal,
-        )
-        .annotate(m=TruncMonth("date"))
-        .values("m")
-        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
-        .order_by("-m")[:3]
-    )
-    avg_contrib = mean_amount([row["total"] for row in recent_months])
+    avg_contrib = mean_amount(recent_totals)
     eta_months = months_to_goal(goal.target_amount, saved, avg_contrib)
 
     return {
@@ -240,15 +247,63 @@ def goal_status(goal: Goal, today: date | None = None) -> dict:
     }
 
 
-def investment_status(investment: Investment) -> dict:
-    """Compute live invested capital, current valuation, and gain/loss metrics."""
+def goal_status(goal: Goal, today: date | None = None) -> dict:
+    """Compute live saved amount, progress %, required monthly, and ETA months."""
+    today = today or timezone.localdate()
     linked_total = (
         Transaction.objects.filter(
-            user_id=investment.user_id,
+            user_id=goal.user_id,
             kind=Transaction.Kind.TRANSFER,
-            investment=investment,
+            goal=goal,
         ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
     )
+    recent_months = (
+        Transaction.objects.filter(
+            user_id=goal.user_id,
+            kind=Transaction.Kind.TRANSFER,
+            goal=goal,
+        )
+        .annotate(m=TruncMonth("date"))
+        .values("m")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+        .order_by("-m")[:3]
+    )
+    return _build_goal_status(
+        goal, linked_total, [row["total"] for row in recent_months], today
+    )
+
+
+def list_goal_statuses(user, today: date | None = None) -> list[dict]:
+    """Compute goal_status for all of a user's goals in 2 queries total."""
+    today = today or timezone.localdate()
+    goals = list(Goal.objects.filter(user=user))
+    if not goals:
+        return []
+    monthly_rows = (
+        Transaction.objects.filter(
+            user=user,
+            kind=Transaction.Kind.TRANSFER,
+            goal__isnull=False,
+        )
+        .annotate(m=TruncMonth("date"))
+        .values("goal_id", "m")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+        .order_by("goal_id", "-m")
+    )
+    totals_by_goal: dict[int, Decimal] = defaultdict(lambda: Decimal("0.00"))
+    recent_by_goal: dict[int, list[Decimal]] = defaultdict(list)
+    for row in monthly_rows:
+        gid = row["goal_id"]
+        totals_by_goal[gid] += row["total"]
+        if len(recent_by_goal[gid]) < 3:
+            recent_by_goal[gid].append(row["total"])
+    return [
+        _build_goal_status(g, totals_by_goal[g.id], recent_by_goal[g.id], today)
+        for g in goals
+    ]
+
+
+def _build_investment_status(investment: Investment, linked_total: Decimal) -> dict:
     invested = investment.initial_invested + linked_total
     value = investment.current_value if investment.current_value is not None else invested
     gain_loss = value - invested
@@ -260,6 +315,39 @@ def investment_status(investment: Investment) -> dict:
         "gain_loss": gain_loss,
         "gain_loss_pct": gain_pct(invested, value),
     }
+
+
+def investment_status(investment: Investment) -> dict:
+    """Compute live invested capital, current valuation, and gain/loss metrics."""
+    linked_total = (
+        Transaction.objects.filter(
+            user_id=investment.user_id,
+            kind=Transaction.Kind.TRANSFER,
+            investment=investment,
+        ).aggregate(total=Coalesce(Sum("amount"), Decimal("0.00")))["total"]
+    )
+    return _build_investment_status(investment, linked_total)
+
+
+def list_investment_statuses(user) -> list[dict]:
+    """Compute investment_status for all of a user's investments in 2 queries total."""
+    investments = list(Investment.objects.filter(user=user))
+    if not investments:
+        return []
+    totals = {
+        row["investment_id"]: row["total"]
+        for row in Transaction.objects.filter(
+            user=user,
+            kind=Transaction.Kind.TRANSFER,
+            investment__isnull=False,
+        )
+        .values("investment_id")
+        .annotate(total=Coalesce(Sum("amount"), Decimal("0.00")))
+    }
+    return [
+        _build_investment_status(inv, totals.get(inv.id, Decimal("0.00")))
+        for inv in investments
+    ]
 
 
 def avg_monthly_essential(user) -> Decimal:
@@ -293,18 +381,8 @@ def avg_monthly_essential(user) -> Decimal:
 def _loan_interest_by_month(user) -> dict[tuple[int, int], Decimal]:
     """Return { (year, month): total loan interest paid } across all user loans."""
     by_month: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
-    for loan in Loan.objects.filter(user=user):
-        transfers = list(
-            Transaction.objects.filter(
-                user=user,
-                kind=Transaction.Kind.TRANSFER,
-                loan=loan,
-            )
-            .order_by("date", "id")
-            .values_list("date", "amount")
-        )
-        applied = apply_repayments(loan.opening_outstanding, loan.annual_rate, transfers)
-        for entry in applied["history"]:
+    for st in list_loan_statuses(user):
+        for entry in st["history"]:
             key = (entry["date"].year, entry["date"].month)
             by_month[key] += entry["interest"]
     return by_month
@@ -366,31 +444,33 @@ def get_net_worth_snapshot(user, today: date | None = None) -> dict:
         - all_totals["transfers"]
     )
 
+    loan_statuses = list_loan_statuses(user)
+    goal_statuses = list_goal_statuses(user, today=today)
+    investment_statuses = list_investment_statuses(user)
+
     total_loan_outstanding = sum(
-        (loan_status(loan)["outstanding"] for loan in Loan.objects.filter(user=user)),
+        (st["outstanding"] for st in loan_statuses),
         Decimal("0.00"),
     )
     total_goal_saved = sum(
-        (goal_status(goal, today=today)["saved"] for goal in Goal.objects.filter(user=user)),
+        (st["saved"] for st in goal_statuses),
         Decimal("0.00"),
     )
     total_investment_value = sum(
-        (investment_status(inv)["value"] for inv in Investment.objects.filter(user=user)),
+        (st["value"] for st in investment_statuses),
         Decimal("0.00"),
     )
     net_worth = (
         cash_balance + total_goal_saved + total_investment_value - total_loan_outstanding
     )
 
-    emergency_goal = Goal.objects.filter(
-        user=user,
-        goal_type=Goal.GoalType.EMERGENCY,
-        is_active=True,
-    ).first()
-    emergency_saved = (
-        goal_status(emergency_goal, today=today)["saved"]
-        if emergency_goal
-        else Decimal("0.00")
+    emergency_saved = next(
+        (
+            st["saved"]
+            for st in goal_statuses
+            if st["goal"].goal_type == Goal.GoalType.EMERGENCY and st["goal"].is_active
+        ),
+        Decimal("0.00"),
     )
     avg_essential = avg_monthly_essential(user)
     emergency_coverage = emergency_coverage_months(emergency_saved, avg_essential)
@@ -596,13 +676,12 @@ def get_monthly_report_data(user, month_date: date, today: date | None = None) -
     loans_total = sum((t.amount for t in loan_transfers), Decimal("0.00"))
     transfers_total = goals_total + investments_total + loans_total
 
-    loans = [
-        loan_status(ln)
-        for ln in Loan.objects.filter(user=user).order_by("-annual_rate", "name")
-    ]
+    loans = sorted(
+        list_loan_statuses(user),
+        key=lambda st: (-st["loan"].annual_rate, st["loan"].name),
+    )
     goals = [
-        goal_status(g, today=today)
-        for g in Goal.objects.filter(user=user, is_active=True).order_by("priority", "name")
+        st for st in list_goal_statuses(user, today=today) if st["goal"].is_active
     ]
     net_worth_snapshot = get_net_worth_snapshot(user, today=today)
     has_data = bool(

@@ -12,7 +12,7 @@ from planning.services import allocation_inputs, build_snapshot
 @onboarding_required
 def dashboard_view(request):
     summary = get_dashboard_summary(request.user)
-    snap = build_snapshot(request.user)
+    snap = build_snapshot(request.user, dash=summary)
     top_insights = generate_insights(snap)[:3]
 
     alloc_in = allocation_inputs(request.user)

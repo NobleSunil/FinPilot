@@ -20,6 +20,9 @@ from finance.services import (
     get_report_years,
     goal_status,
     investment_status,
+    list_goal_statuses,
+    list_investment_statuses,
+    list_loan_statuses,
     loan_status,
 )
 from planning.calculators.allocation import allocate
@@ -83,19 +86,13 @@ def _to_int_or(raw: str | None, default: int) -> int:
 
 @onboarding_required
 def debt_list_view(request):
-    loans = Loan.objects.filter(user=request.user)
-    rows = []
-    total_outstanding = Decimal("0.00")
-    total_principal_paid = Decimal("0.00")
-    total_monthly_emi = Decimal("0.00")
-
-    for loan in loans:
-        st = loan_status(loan)
-        rows.append(st)
-        total_outstanding += st["outstanding"]
-        total_principal_paid += st["principal_paid"]
-        if not st["is_closed"]:
-            total_monthly_emi += loan.emi_amount
+    rows = list_loan_statuses(request.user)
+    total_outstanding = sum((st["outstanding"] for st in rows), Decimal("0.00"))
+    total_principal_paid = sum((st["principal_paid"] for st in rows), Decimal("0.00"))
+    total_monthly_emi = sum(
+        (st["loan"].emi_amount for st in rows if not st["is_closed"]),
+        Decimal("0.00"),
+    )
 
     return render(
         request,
@@ -339,12 +336,12 @@ def goal_list_view(request):
     avg_surplus = avg_monthly_surplus(request.user)
     suggested_emergency = emergency_target(avg_essential, profile.emergency_months)
 
-    goals = Goal.objects.filter(user=request.user)
+    goal_statuses = list_goal_statuses(request.user, today=today)
     emergency_card = None
     goal_rows = []
 
-    for goal in goals:
-        st = goal_status(goal, today=today)
+    for st in goal_statuses:
+        goal = st["goal"]
         st["feasibility"] = goal_feasibility(st["required_monthly"], avg_surplus)
         if goal.goal_type == Goal.GoalType.EMERGENCY and goal.is_active:
             coverage = emergency_coverage_months(st["saved"], avg_essential)
@@ -372,7 +369,7 @@ def goal_list_view(request):
             "avg_essential": avg_essential,
             "avg_surplus": avg_surplus,
             "goal_rows": goal_rows,
-            "all_goals": goals,
+            "all_goals": [st["goal"] for st in goal_statuses],
             "recent_contributions": recent_contributions,
         },
     )
@@ -580,16 +577,9 @@ def _build_projection_context(
 
 @onboarding_required
 def investment_list_view(request):
-    investments = Investment.objects.filter(user=request.user)
-    rows = []
-    total_invested = Decimal("0.00")
-    total_value = Decimal("0.00")
-
-    for inv in investments:
-        st = investment_status(inv)
-        rows.append(st)
-        total_invested += st["invested"]
-        total_value += st["value"]
+    rows = list_investment_statuses(request.user)
+    total_invested = sum((st["invested"] for st in rows), Decimal("0.00"))
+    total_value = sum((st["value"] for st in rows), Decimal("0.00"))
 
     total_gain_loss = total_value - total_invested
     total_gain_loss_pct = gain_pct(total_invested, total_value)
