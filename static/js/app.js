@@ -13,15 +13,35 @@ document.addEventListener("DOMContentLoaded", () => {
     window.lucide.createIcons();
   }
 
-  const mobileMenu = document.getElementById("mobile-nav-drawer");
-  const mobileToggle = document.getElementById("mobile-nav-toggle");
+  const sidebar = document.getElementById("app-sidebar");
+  const sidebarToggle = document.getElementById("sidebar-toggle");
+  const sidebarClose = document.getElementById("sidebar-close");
+  const sidebarBackdrop = document.getElementById("sidebar-backdrop");
 
-  if (mobileToggle && mobileMenu) {
-    mobileToggle.addEventListener("click", () => {
-      const hidden = mobileMenu.classList.toggle("hidden");
-      mobileToggle.setAttribute("aria-expanded", hidden ? "false" : "true");
+  const setSidebarOpen = (open) => {
+    if (!sidebar) return;
+    sidebar.classList.toggle("-translate-x-full", !open);
+    if (sidebarBackdrop) sidebarBackdrop.classList.toggle("hidden", !open);
+    if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener("click", () => {
+      const isClosed = sidebar && sidebar.classList.contains("-translate-x-full");
+      setSidebarOpen(Boolean(isClosed));
     });
   }
+  if (sidebarClose) {
+    sidebarClose.addEventListener("click", () => setSidebarOpen(false));
+  }
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar && !sidebar.classList.contains("-translate-x-full")) {
+      setSidebarOpen(false);
+    }
+  });
 
   const userMenuBtn = document.getElementById("user-menu-toggle");
   const userMenuPanel = document.getElementById("user-menu-panel");
