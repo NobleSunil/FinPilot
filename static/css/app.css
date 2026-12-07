@@ -545,6 +545,129 @@ select option:checked {
   color: #FAF7F0;
 }
 
+input[type="date"]::-webkit-datetime-edit-day-field:focus,
+input[type="date"]::-webkit-datetime-edit-month-field:focus,
+input[type="date"]::-webkit-datetime-edit-year-field:focus,
+input[type="month"]::-webkit-datetime-edit-month-field:focus,
+input[type="month"]::-webkit-datetime-edit-year-field:focus {
+  background-color: #800020;
+  color: #FAF7F0;
+  border-radius: 3px;
+}
+
+/* Custom Burgundy/Ivory/Gold Date & Month Picker */
+.fp-date-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.fp-date-wrap.is-open {
+  z-index: 45;
+}
+
+.fp-date-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(197, 165, 114, 0.6);
+  background: #ffffff;
+  color: #23191B;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: left;
+  transition:
+    border-color 160ms var(--fp-ease),
+    box-shadow 160ms var(--fp-ease);
+}
+
+.fp-date-trigger:hover {
+  border-color: #C5A572;
+}
+
+.fp-date-wrap.is-open .fp-date-trigger,
+.fp-date-trigger:focus-visible {
+  border-color: #800020;
+  box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.16);
+}
+
+.fp-date-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 50;
+  width: 17.5rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(197, 165, 114, 0.72);
+  background: #FFFDF9;
+  padding: 0.85rem;
+  box-shadow:
+    0 18px 38px -8px rgba(92, 0, 23, 0.25),
+    0 4px 12px rgba(197, 165, 114, 0.2);
+  animation: fpFadeSlideUp 160ms var(--fp-ease) both;
+}
+
+.fp-date-menu.is-align-right {
+  left: auto;
+  right: 0;
+}
+
+.fp-date-nav-btn {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #800020;
+  border: 1px solid rgba(197, 165, 114, 0.45);
+  background: #FAF7F0;
+  transition: background-color 140ms var(--fp-ease), border-color 140ms var(--fp-ease);
+}
+
+.fp-date-nav-btn:hover {
+  background: #800020;
+  color: #FAF7F0;
+  border-color: #800020;
+}
+
+.fp-date-cell {
+  height: 2rem;
+  border-radius: 0.55rem;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #23191B;
+  transition: background-color 130ms var(--fp-ease), color 130ms var(--fp-ease);
+}
+
+.fp-date-cell:hover {
+  background: #FAF7F0;
+  color: #800020;
+}
+
+.fp-date-cell.is-today {
+  border: 1px solid #C5A572;
+  color: #800020;
+  font-weight: 600;
+}
+
+.fp-date-cell.is-selected {
+  background: #800020;
+  color: #FAF7F0;
+  font-weight: 600;
+  border-color: #800020;
+}
+
+.fp-date-cell.is-selected:hover {
+  background: #6B001B;
+  color: #FAF7F0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

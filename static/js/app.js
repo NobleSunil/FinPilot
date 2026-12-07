@@ -171,6 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   enhanceSelects(document);
+  enhanceDateInputs(document);
 
   if (window.Chart) {
     window.Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
@@ -461,6 +462,7 @@ document.addEventListener("htmx:afterSwap", (event) => {
     window.lucide.createIcons();
   }
   enhanceSelects(event.target || document);
+  enhanceDateInputs(event.target || document);
   renderInvestmentProjectionChart();
   renderNetWorthForecastChart();
 });
@@ -542,31 +544,34 @@ function renderNetWorthForecastChart() {
 let selectGlobalListenersBound = false;
 
 function closeAllCustomSelects(exceptWrap = null) {
-  document.querySelectorAll(".fp-select-wrap.is-open").forEach((wrap) => {
+  document.querySelectorAll(".fp-select-wrap.is-open, .fp-date-wrap.is-open").forEach((wrap) => {
     if (wrap === exceptWrap) return;
     wrap.classList.remove("is-open");
-    const btn = wrap.querySelector(".fp-select-trigger");
-    const menu = wrap.querySelector(".fp-select-menu");
+    const btn = wrap.querySelector(".fp-select-trigger, .fp-date-trigger");
+    const menu = wrap.querySelector(".fp-select-menu, .fp-date-menu");
     if (btn) btn.setAttribute("aria-expanded", "false");
     if (menu) menu.classList.add("hidden");
   });
 }
 
+function bindPopupGlobalClose() {
+  if (selectGlobalListenersBound) return;
+  selectGlobalListenersBound = true;
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".fp-select-wrap, .fp-date-wrap")) {
+      closeAllCustomSelects();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeAllCustomSelects();
+    }
+  });
+}
+
 function enhanceSelects(root) {
   const scope = root && root.querySelectorAll ? root : document;
-  if (!selectGlobalListenersBound) {
-    selectGlobalListenersBound = true;
-    document.addEventListener("click", (event) => {
-      if (!event.target.closest(".fp-select-wrap")) {
-        closeAllCustomSelects();
-      }
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        closeAllCustomSelects();
-      }
-    });
-  }
+  bindPopupGlobalClose();
 
   scope.querySelectorAll("select:not([multiple])").forEach((select) => {
     if (select.dataset.fpEnhanced === "1") return;
@@ -690,5 +695,268 @@ function enhanceSelects(root) {
     select.addEventListener("change", syncTrigger);
     select.addEventListener("fp:sync", syncTrigger);
     syncTrigger();
+  });
+}
+
+const FP_MONTHS_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+const FP_MONTHS_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const FP_WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+function enhanceDateInputs(root) {
+  const scope = root && root.querySelectorAll ? root : document;
+  bindPopupGlobalClose();
+
+  scope.querySelectorAll('input[type="date"], input[type="month"]').forEach((input) => {
+    if (input.dataset.fpEnhanced === "1") return;
+    input.dataset.fpEnhanced = "1";
+
+    const isMonthMode = input.type === "month";
+    const wrap = document.createElement("div");
+    wrap.className = "fp-date-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    input.classList.add("fp-native-select-hidden");
+    input.tabIndex = -1;
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "fp-date-trigger";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-expanded", "false");
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "truncate";
+    trigger.appendChild(labelSpan);
+    trigger.insertAdjacentHTML(
+      "beforeend",
+      '<svg class="w-4 h-4 text-[#C5A572] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>'
+    );
+
+    const menu = document.createElement("div");
+    menu.className = "fp-date-menu hidden";
+    menu.setAttribute("role", "dialog");
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+
+    const parseVal = () => {
+      const raw = (input.value || "").trim();
+      if (!raw) return null;
+      const parts = raw.split("-").map(Number);
+      if (isMonthMode && parts.length >= 2 && parts[0] && parts[1]) {
+        return { y: parts[0], m: parts[1] - 1, d: 1 };
+      }
+      if (!isMonthMode && parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+        return { y: parts[0], m: parts[1] - 1, d: parts[2] };
+      }
+      return null;
+    };
+
+    const syncLabel = () => {
+      const parsed = parseVal();
+      if (!parsed) {
+        const placeholder = input.getAttribute("aria-label") || (isMonthMode ? "Select month" : "dd-mm-yyyy");
+        labelSpan.textContent = placeholder;
+        labelSpan.classList.add("text-[#6E5D61]");
+      } else if (isMonthMode) {
+        labelSpan.textContent = `${FP_MONTHS_FULL[parsed.m]} ${parsed.y}`;
+        labelSpan.classList.remove("text-[#6E5D61]");
+      } else {
+        labelSpan.textContent = `${pad2(parsed.d)} ${FP_MONTHS_SHORT[parsed.m]} ${parsed.y}`;
+        labelSpan.classList.remove("text-[#6E5D61]");
+      }
+    };
+
+    const now = new Date();
+    const init = parseVal() || { y: now.getFullYear(), m: now.getMonth(), d: now.getDate() };
+    let viewYear = init.y;
+    let viewMonth = init.m;
+
+    const commitValue = (newVal) => {
+      const changed = input.value !== newVal;
+      input.value = newVal;
+      syncLabel();
+      closeAllCustomSelects();
+      trigger.focus();
+      if (changed) {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    };
+
+    const renderCalendar = () => {
+      const selected = parseVal();
+      menu.innerHTML = "";
+
+      const header = document.createElement("div");
+      header.className = "flex items-center justify-between mb-3";
+
+      const prevBtn = document.createElement("button");
+      prevBtn.type = "button";
+      prevBtn.className = "fp-date-nav-btn";
+      prevBtn.setAttribute("aria-label", isMonthMode ? "Previous year" : "Previous month");
+      prevBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+      prevBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (isMonthMode) {
+          viewYear -= 1;
+        } else {
+          viewMonth -= 1;
+          if (viewMonth < 0) {
+            viewMonth = 11;
+            viewYear -= 1;
+          }
+        }
+        renderCalendar();
+      });
+
+      const title = document.createElement("span");
+      title.className = "fp-display text-sm font-bold text-[#800020]";
+      title.textContent = isMonthMode ? String(viewYear) : `${FP_MONTHS_FULL[viewMonth]} ${viewYear}`;
+
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "fp-date-nav-btn";
+      nextBtn.setAttribute("aria-label", isMonthMode ? "Next year" : "Next month");
+      nextBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+      nextBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (isMonthMode) {
+          viewYear += 1;
+        } else {
+          viewMonth += 1;
+          if (viewMonth > 11) {
+            viewMonth = 0;
+            viewYear += 1;
+          }
+        }
+        renderCalendar();
+      });
+
+      header.append(prevBtn, title, nextBtn);
+      menu.appendChild(header);
+
+      if (isMonthMode) {
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-3 gap-1.5";
+        FP_MONTHS_SHORT.forEach((mLabel, mIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fp-date-cell";
+          btn.textContent = mLabel;
+          if (viewYear === now.getFullYear() && mIdx === now.getMonth()) {
+            btn.classList.add("is-today");
+          }
+          if (selected && selected.y === viewYear && selected.m === mIdx) {
+            btn.classList.add("is-selected");
+          }
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            commitValue(`${viewYear}-${pad2(mIdx + 1)}`);
+          });
+          grid.appendChild(btn);
+        });
+        menu.appendChild(grid);
+      } else {
+        const weekRow = document.createElement("div");
+        weekRow.className = "grid grid-cols-7 gap-1 mb-1 text-center";
+        FP_WEEKDAYS.forEach((day) => {
+          const span = document.createElement("span");
+          span.className = "text-[11px] font-semibold text-[#6E5D61]";
+          span.textContent = day;
+          weekRow.appendChild(span);
+        });
+        menu.appendChild(weekRow);
+
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-7 gap-1";
+
+        for (let i = 0; i < firstDay; i += 1) {
+          grid.appendChild(document.createElement("span"));
+        }
+        for (let d = 1; d <= daysInMonth; d += 1) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fp-date-cell";
+          btn.textContent = String(d);
+          if (viewYear === now.getFullYear() && viewMonth === now.getMonth() && d === now.getDate()) {
+            btn.classList.add("is-today");
+          }
+          if (selected && selected.y === viewYear && selected.m === viewMonth && selected.d === d) {
+            btn.classList.add("is-selected");
+          }
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            commitValue(`${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`);
+          });
+          grid.appendChild(btn);
+        }
+        menu.appendChild(grid);
+      }
+
+      const footer = document.createElement("div");
+      footer.className = "flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#C5A572]/30 text-xs";
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "px-2 py-1 rounded-lg text-[#6E5D61] hover:text-[#800020] hover:bg-[#FAF7F0] font-medium transition-colors";
+      clearBtn.textContent = "Clear";
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        commitValue("");
+      });
+
+      const todayBtn = document.createElement("button");
+      todayBtn.type = "button";
+      todayBtn.className = "px-2.5 py-1 rounded-lg bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/60 hover:bg-[#800020] hover:text-[#FAF7F0] font-semibold transition-colors";
+      todayBtn.textContent = isMonthMode ? "This Month" : "Today";
+      todayBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const iso = isMonthMode
+          ? `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`
+          : `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+        commitValue(iso);
+      });
+
+      footer.append(clearBtn, todayBtn);
+      menu.appendChild(footer);
+    };
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = !wrap.classList.contains("is-open");
+      closeAllCustomSelects(willOpen ? wrap : null);
+      if (willOpen) {
+        const current = parseVal();
+        if (current) {
+          viewYear = current.y;
+          viewMonth = current.m;
+        } else {
+          viewYear = now.getFullYear();
+          viewMonth = now.getMonth();
+        }
+        renderCalendar();
+        wrap.classList.add("is-open");
+        menu.classList.remove("hidden");
+        const rect = wrap.getBoundingClientRect();
+        menu.classList.toggle("is-align-right", rect.left + 290 > window.innerWidth);
+        trigger.setAttribute("aria-expanded", "true");
+      } else {
+        closeAllCustomSelects();
+      }
+    });
+
+    input.addEventListener("change", syncLabel);
+    syncLabel();
   });
 }
