@@ -133,17 +133,12 @@
           </a>
         </div>
 
-        <div class="relative ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 backdrop-blur-md p-1 shadow-sm">
-          <a href="{% url 'transaction_create' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF7F0] border border-[#C5A572]/45 text-xs font-semibold text-[#800020] hover:bg-[#800020] hover:text-[#FAF7F0] hover:border-[#800020] transition-colors">
-            <i data-lucide="plus" class="w-3.5 h-3.5 text-[#C5A572]"></i>
-            <span>Add Transaction</span>
-          </a>
-
+        <div class="relative ml-auto">
           <button
             id="user-menu-toggle"
             type="button"
             aria-expanded="false"
-            class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full text-sm text-[#23191B] hover:bg-[#FAF7F0] transition-colors"
+            class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 backdrop-blur-md text-sm text-[#23191B] hover:border-[#C5A572] shadow-sm transition-all"
           >
             <span class="w-6 h-6 rounded-full bg-[#800020] text-[#FAF7F0] text-[11px] font-bold flex items-center justify-center uppercase">
               {{ request.user.first_name|default:request.user.username|slice:":1" }}
