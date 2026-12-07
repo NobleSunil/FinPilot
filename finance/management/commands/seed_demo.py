@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import FinancialProfile
+from administration.models import AdminActionLog
 from finance.models import (
     Budget,
     Category,
@@ -292,5 +293,41 @@ class Command(BaseCommand):
                     ]
                 )
             Transaction.objects.bulk_create(transfer_rows)
+
+        manager_user, mgr_created = user_model.objects.get_or_create(
+            username="manager",
+            defaults={
+                "email": "manager@finpilot.local",
+                "first_name": "Manager",
+                "is_staff": True,
+                "is_superuser": False,
+                "is_active": True,
+            },
+        )
+        if mgr_created or not manager_user.is_staff or manager_user.is_superuser:
+            manager_user.is_staff = True
+            manager_user.is_superuser = False
+            manager_user.is_active = True
+            if mgr_created:
+                manager_user.set_password("manager12345")
+            manager_user.save()
+
+        if AdminActionLog.objects.count() == 0:
+            AdminActionLog.objects.create(
+                actor=manager_user,
+                action=AdminActionLog.Action.DEFAULTS_UPDATED,
+                detail="inflation_pct, expected_return_pct",
+            )
+            AdminActionLog.objects.create(
+                actor=manager_user,
+                action=AdminActionLog.Action.CATEGORY_ADDED,
+                detail="Health (expense)",
+            )
+            AdminActionLog.objects.create(
+                actor=manager_user,
+                action=AdminActionLog.Action.USER_ACTIVATED,
+                target_user=user,
+                detail=user.username,
+            )
 
         self.stdout.write(self.style.SUCCESS("Demo data seeded for user 'demo'."))
