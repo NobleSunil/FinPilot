@@ -6,6 +6,14 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from accounts.validators import (
+    EMERGENCY_MONTHS_VALIDATORS,
+    PCT_0_30_VALIDATORS,
+    PCT_0_60_VALIDATORS,
+    PCT_0_100_VALIDATORS,
+    RETIREMENT_YEARS_VALIDATORS,
+)
+
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
@@ -35,7 +43,7 @@ class FinancialProfile(models.Model):
     )
     emergency_months = models.PositiveSmallIntegerField(
         default=6,
-        validators=[MinValueValidator(1), MaxValueValidator(24)],
+        validators=EMERGENCY_MONTHS_VALIDATORS,
     )
     onboarding_completed = models.BooleanField(default=False)
 
@@ -44,49 +52,49 @@ class FinancialProfile(models.Model):
         max_digits=5,
         decimal_places=2,
         default=Decimal("12.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("100.00"))],
+        validators=PCT_0_100_VALIDATORS,
     )
     wants_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("20.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("60.00"))],
+        validators=PCT_0_60_VALIDATORS,
     )
     debt_share_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("60.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("100.00"))],
+        validators=PCT_0_100_VALIDATORS,
     )
     inflation_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("6.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("30.00"))],
+        validators=PCT_0_30_VALIDATORS,
     )
     salary_growth_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("6.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("30.00"))],
+        validators=PCT_0_30_VALIDATORS,
     )
     expense_growth_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("6.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("30.00"))],
+        validators=PCT_0_30_VALIDATORS,
     )
     expected_return_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("10.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("30.00"))],
+        validators=PCT_0_30_VALIDATORS,
     )
     post_retirement_return_pct = models.DecimalField(
         max_digits=5,
         decimal_places=2,
         default=Decimal("7.00"),
-        validators=[MinValueValidator(Decimal("0.00")), MaxValueValidator(Decimal("30.00"))],
+        validators=PCT_0_30_VALIDATORS,
     )
     current_age = models.PositiveSmallIntegerField(
         null=True,
@@ -100,7 +108,7 @@ class FinancialProfile(models.Model):
     )
     retirement_years = models.PositiveSmallIntegerField(
         default=25,
-        validators=[MinValueValidator(5), MaxValueValidator(50)],
+        validators=RETIREMENT_YEARS_VALIDATORS,
     )
 
     def clean(self) -> None:

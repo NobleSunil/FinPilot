@@ -15,6 +15,8 @@ from accounts.forms import (
 )
 from accounts.mixins import OnboardingRequiredMixin, onboarding_required
 from accounts.models import FinancialProfile
+from accounts.validators import SYSTEM_DEFAULT_PROFILE_FIELDS
+from administration.models import SystemDefaults
 from finance.models import Category, RecurringItem
 from finance.services import seed_default_categories
 
@@ -71,7 +73,12 @@ def register_view(request):
         if form.is_valid():
             with transaction.atomic():
                 user = form.save()
-                FinancialProfile.objects.create(user=user)
+                defaults_obj = SystemDefaults.get()
+                profile_kwargs = {
+                    field: getattr(defaults_obj, field)
+                    for field in SYSTEM_DEFAULT_PROFILE_FIELDS
+                }
+                FinancialProfile.objects.create(user=user, **profile_kwargs)
                 seed_default_categories(user)
             login(request, user)
             messages.success(request, "Welcome to FinPilot! Complete your quick setup.")
