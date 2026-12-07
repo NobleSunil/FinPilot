@@ -563,8 +563,14 @@ class AdminPanelSecurityPrivacyTests(TestCase):
             self.assertContains(r, 'id="fp-back-btn"')
         self.assertNotContains(self.client.get(reverse("dashboard")), 'id="fp-back-btn"')
 
-        # Admin reads and updates user feedback with audit logging
+        # Admin reads and updates user feedback with audit logging; admin sidebar omits user menus
         self.client.force_login(self.staff)
+        admin_dash = self.client.get(reverse("administration:dashboard"))
+        self.assertEqual(admin_dash.status_code, 200)
+        self.assertNotContains(admin_dash, "Cashflow &amp; Ledger")
+        self.assertNotContains(admin_dash, 'href="/transactions/"')
+        self.assertContains(admin_dash, "Admin Dashboard")
+
         fb_list = self.client.get(reverse("administration:feedback_list"))
         self.assertEqual(fb_list.status_code, 200)
         self.assertContains(fb_list, "USER_A_PRIVATE_SUBJECT")
