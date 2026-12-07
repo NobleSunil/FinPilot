@@ -141,11 +141,11 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
   transform: translateX(0);
 }
 
-/* Center-edge Slide Arrow Handle */
+/* Center-edge Detached Slide Arrow Handle */
 .fp-sidebar-arrow {
   position: absolute;
   top: 50%;
-  right: -0.95rem;
+  right: -2.4rem;
   transform: translateY(-50%);
   width: 1.9rem;
   height: 3.1rem;
@@ -157,9 +157,8 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
   color: #800020;
   border: 1.5px solid #C5A572;
   box-shadow:
-    0 8px 20px -4px rgba(92, 0, 23, 0.34),
-    0 2px 6px rgba(197, 165, 114, 0.25),
-    0 0 0 3px rgba(250, 247, 240, 0.72);
+    0 10px 24px -4px rgba(92, 0, 23, 0.28),
+    0 2px 8px rgba(197, 165, 114, 0.28);
   transition:
     right 380ms var(--fp-ease),
     transform 220ms var(--fp-ease),
@@ -215,7 +214,7 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
     transform: translateX(0);
   }
   .fp-main-shell {
-    padding-left: 16rem;
+    padding-left: 17.5rem;
   }
   .fp-topbar-brand {
     display: none;
@@ -229,7 +228,7 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
     transform: translateX(-14px);
   }
   html.fp-sidebar-collapsed .fp-sidebar-arrow {
-    right: -2.45rem;
+    right: -2.6rem;
   }
   html.fp-sidebar-collapsed .fp-sidebar-arrow svg {
     transform: rotate(180deg);
