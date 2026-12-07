@@ -1,16 +1,64 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import PasswordChangeView
+from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 
-from accounts.forms import OnboardingForm, RegisterForm, SettingsForm
+from accounts.forms import (
+    FinPilotAuthenticationForm,
+    OnboardingForm,
+    RegisterForm,
+    SettingsForm,
+)
 from accounts.mixins import OnboardingRequiredMixin, onboarding_required
 from accounts.models import FinancialProfile
 from finance.models import Category, RecurringItem
 from finance.services import seed_default_categories
+
+MAX_LOGIN_FAILURES = 5
+LOGIN_LOCKOUT_SECONDS = 900
+
+
+def _login_throttle_key(request, raw_username: str) -> str:
+    ip = (
+        request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
+        or request.META.get("REMOTE_ADDR", "")
+        or "unknown"
+    )
+    ident = (raw_username or "").strip().lower()
+    return f"fp_login_fail:{ip}:{ident}"
+
+
+class FinPilotLoginView(LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = FinPilotAuthenticationForm
+
+    def post(self, request, *args, **kwargs):
+        raw_username = request.POST.get("username", "")
+        key = _login_throttle_key(request, raw_username)
+        if cache.get(key, 0) >= MAX_LOGIN_FAILURES:
+            form = self.get_form()
+            form.add_error(
+                None,
+                "Too many failed login attempts. Please wait 15 minutes before trying again.",
+            )
+            return self.form_invalid(form)
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        cache.delete(_login_throttle_key(self.request, self.request.POST.get("username", "")))
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        raw_username = self.request.POST.get("username", "")
+        key = _login_throttle_key(self.request, raw_username)
+        count = cache.get(key, 0)
+        if count < MAX_LOGIN_FAILURES:
+            cache.set(key, count + 1, timeout=LOGIN_LOCKOUT_SECONDS)
+        return super().form_invalid(form)
 
 
 def landing_view(request):

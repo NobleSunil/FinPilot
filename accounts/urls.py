@@ -1,8 +1,8 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from accounts.forms import FinPilotAuthenticationForm
 from accounts.views import (
+    FinPilotLoginView,
     FinPilotPasswordChangeView,
     landing_view,
     onboarding_view,
@@ -13,14 +13,7 @@ from accounts.views import (
 urlpatterns = [
     path("", landing_view, name="landing"),
     path("register/", register_view, name="register"),
-    path(
-        "login/",
-        auth_views.LoginView.as_view(
-            template_name="accounts/login.html",
-            authentication_form=FinPilotAuthenticationForm,
-        ),
-        name="login",
-    ),
+    path("login/", FinPilotLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path(
         "password-reset/",

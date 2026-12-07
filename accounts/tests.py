@@ -1,10 +1,12 @@
 import re
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import SimpleTestCase, TestCase
-from django.urls import reverse
+from django.core.cache import cache
+from django.test import Client, SimpleTestCase, TestCase
+from django.urls import URLPattern, URLResolver, get_resolver, reverse
 
 from accounts.models import FinancialProfile
 from accounts.templatetags.currency_tags import format_inr
@@ -263,3 +265,98 @@ class SettingsAssumptionsTests(TestCase):
         self.assertEqual(profile.wants_pct, Decimal("25.00"))
         self.assertEqual(profile.current_age, 27)
         self.assertEqual(profile.retirement_age, 60)
+
+
+def _iter_named_urls(patterns, namespace=None):
+    for entry in patterns:
+        if isinstance(entry, URLResolver):
+            ns = entry.namespace or namespace
+            yield from _iter_named_urls(entry.url_patterns, ns)
+        elif isinstance(entry, URLPattern) and entry.name:
+            full_name = f"{namespace}:{entry.name}" if namespace else entry.name
+            yield full_name, str(entry.pattern)
+
+
+class SecurityHardeningTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username="sec_user", email="sec@example.com", password="StrongPassword123!"
+        )
+        FinancialProfile.objects.create(user=self.user, onboarding_completed=True)
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_every_authenticated_url_redirects_anonymous_to_login(self):
+        public_allowlist = {
+            "landing",
+            "login",
+            "register",
+            "logout",
+            "password_reset",
+            "password_reset_done",
+            "password_reset_confirm",
+            "password_reset_complete",
+            "healthz",
+        }
+        tested = 0
+        for name, raw_pattern in _iter_named_urls(get_resolver().url_patterns):
+            if name in public_allowlist or name.startswith("admin:"):
+                continue
+            kwargs = {"pk": 1} if "<int:pk>" in raw_pattern else {}
+            url = reverse(name, kwargs=kwargs)
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302, f"Expected redirect on {name} ({url})")
+            self.assertIn(reverse("login"), resp.url)
+            tested += 1
+        self.assertGreaterEqual(tested, 30)
+
+    def test_csrf_enforced_and_security_headers_present(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        resp_login = csrf_client.post(
+            reverse("login"), {"username": "sec_user", "password": "StrongPassword123!"}
+        )
+        self.assertEqual(resp_login.status_code, 403)
+
+        resp_tx = self.client.get(reverse("landing"))
+        self.assertEqual(resp_tx.headers.get("X-Frame-Options"), "DENY")
+        self.assertEqual(resp_tx.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(resp_tx.headers.get("Referrer-Policy"), "same-origin")
+
+    def test_healthz_ok_and_db_failure_returns_503(self):
+        ok = self.client.get(reverse("healthz"))
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json(), {"status": "ok"})
+
+        with patch("config.urls.connection.cursor", side_effect=RuntimeError("DB down")):
+            fail = self.client.get(reverse("healthz"))
+        self.assertEqual(fail.status_code, 503)
+        self.assertEqual(fail.json(), {"status": "unavailable"})
+
+    def test_login_throttle_blocks_sixth_attempt_and_resets_on_success(self):
+        for _ in range(5):
+            resp = self.client.post(
+                reverse("login"), {"username": "sec_user", "password": "WrongPassword!"}
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotContains(resp, "Too many failed login attempts.")
+
+        blocked = self.client.post(
+            reverse("login"), {"username": "sec_user", "password": "StrongPassword123!"}
+        )
+        self.assertEqual(blocked.status_code, 200)
+        self.assertContains(blocked, "Too many failed login attempts.")
+
+        cache.clear()
+        ok = self.client.post(
+            reverse("login"), {"username": "sec_user", "password": "StrongPassword123!"}
+        )
+        self.assertRedirects(ok, reverse("dashboard"))
+
+        self.client.logout()
+        wrong_after_reset = self.client.post(
+            reverse("login"), {"username": "sec_user", "password": "WrongPassword!"}
+        )
+        self.assertEqual(wrong_after_reset.status_code, 200)
+        self.assertNotContains(wrong_after_reset, "Too many failed login attempts.")
