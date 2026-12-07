@@ -23,5 +23,6 @@ urlpatterns = [
     path("", include("accounts.urls")),
     path("", include("finance.urls")),
     path("", include("planning.urls")),
+    path("staff/", include("administration.urls")),
     path("dashboard/", dashboard_view, name="dashboard"),
 ]

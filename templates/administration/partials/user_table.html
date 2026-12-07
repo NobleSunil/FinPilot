@@ -1,0 +1,92 @@
+{% if page_obj.object_list %}
+<div class="fp-card fp-fade-in overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/40 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+        <tr>
+          <th class="px-4 py-3.5 font-semibold">Username</th>
+          <th class="px-4 py-3.5 font-semibold">Email</th>
+          <th class="px-4 py-3.5 font-semibold">Joined</th>
+          <th class="px-4 py-3.5 font-semibold">Last Login</th>
+          <th class="px-4 py-3.5 font-semibold">Status</th>
+          <th class="px-4 py-3.5 font-semibold">Role</th>
+          <th class="px-4 py-3.5 font-semibold">Onboarded</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#C5A572]/20">
+        {% for u in page_obj.object_list %}
+        <tr class="fp-table-row">
+          <td class="px-4 py-3 font-medium text-[#23191B] whitespace-nowrap">{{ u.username }}</td>
+          <td class="px-4 py-3 text-[#6E5D61]">{{ u.email }}</td>
+          <td class="px-4 py-3 whitespace-nowrap text-[#6E5D61]">{{ u.date_joined|date:"d M Y" }}</td>
+          <td class="px-4 py-3 whitespace-nowrap text-[#6E5D61]">{{ u.last_login|date:"d M Y"|default:"Never" }}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            {% if u.is_active %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-[#15803D] border border-emerald-200">Active</span>
+            {% else %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-[#800020] border border-rose-200">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            {% if u.is_superuser %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#800020] text-[#FAF7F0]">Superuser</span>
+            {% elif u.is_staff %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#800020] border border-[#C5A572]">Staff</span>
+            {% else %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#6E5D61] border border-[#C5A572]/40">User</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-[#6E5D61]">{{ u.onboarded|yesno:"Yes,No" }}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2 fp-row-actions">
+            {% if u.pk != request.user.pk %}
+              {% if request.user.is_superuser or not u.is_staff and not u.is_superuser %}
+                <button
+                  type="button"
+                  data-confirm-delete
+                  data-confirm-title="{% if u.is_active %}Deactivate User{% else %}Activate User{% endif %}"
+                  data-confirm-label="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}"
+                  data-delete-url="{% url 'administration:user_toggle_active' u.pk %}"
+                  data-delete-message="{% if u.is_active %}Deactivate account '{{ u.username }}'? They will no longer be able to sign in.{% else %}Reactivate account '{{ u.username }}'?{% endif %}"
+                  class="text-xs font-semibold {% if u.is_active %}text-rose-700 hover:underline{% else %}text-[#15803D] hover:underline{% endif %}"
+                >{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+              {% endif %}
+              {% if request.user.is_superuser and not u.is_superuser %}
+                <button
+                  type="button"
+                  data-confirm-delete
+                  data-confirm-title="{% if u.is_staff %}Revoke Staff Access{% else %}Grant Staff Access{% endif %}"
+                  data-confirm-label="{% if u.is_staff %}Revoke Staff{% else %}Grant Staff{% endif %}"
+                  data-delete-url="{% url 'administration:user_toggle_staff' u.pk %}"
+                  data-delete-message="{% if u.is_staff %}Revoke staff permissions from '{{ u.username }}'?{% else %}Grant staff panel access to '{{ u.username }}'?{% endif %}"
+                  class="text-xs font-semibold text-[#800020] hover:underline"
+                >{% if u.is_staff %}Revoke Staff{% else %}Grant Staff{% endif %}</button>
+              {% endif %}
+            {% else %}
+              <span class="text-xs text-[#6E5D61]">You</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="mt-4 flex items-center justify-between text-xs text-[#6E5D61]">
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&status={{ status_filter|urlencode }}" class="fp-btn-secondary px-3 py-1.5 rounded-lg border">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&status={{ status_filter|urlencode }}" class="fp-btn-secondary px-3 py-1.5 rounded-lg border">Next</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% else %}
+  {% url 'administration:user_list' as reset_users_url %}
+  {% include "components/empty_state.html" with icon="users" title="No matching users" description="Try clearing the search or status filter." action_url=reset_users_url action_label="Reset Filters" %}
+{% endif %}

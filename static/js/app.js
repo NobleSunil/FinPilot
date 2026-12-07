@@ -153,6 +153,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!trigger || !dialog || !deleteForm) return;
     event.preventDefault();
     deleteForm.action = trigger.getAttribute("data-delete-url") || "";
+    const titleEl = document.getElementById("confirm-delete-title");
+    const submitEl = document.getElementById("confirm-delete-submit");
+    if (titleEl) {
+      titleEl.textContent = trigger.getAttribute("data-confirm-title") || "Confirm Deletion";
+    }
+    if (submitEl) {
+      submitEl.textContent = trigger.getAttribute("data-confirm-label") || "Delete";
+    }
     const msg = trigger.getAttribute("data-delete-message");
     if (deleteMessage && msg) {
       deleteMessage.textContent = msg;
@@ -302,6 +310,50 @@ document.addEventListener("DOMContentLoaded", () => {
               callbacks: {
                 label: (ctx) => ` ${ctx.dataset.label}: ${formatInrTooltip(ctx.parsed.y)}`,
               },
+            },
+          },
+        },
+      });
+    }
+
+    const signupsEl = document.getElementById("staff-signups-bar");
+    const signupsDataEl = document.getElementById("staff-signups-data");
+    if (signupsEl && signupsDataEl) {
+      const data = JSON.parse(signupsDataEl.textContent);
+      new window.Chart(signupsEl, {
+        type: "bar",
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              label: "New Users",
+              data: data.values,
+              backgroundColor: "#800020",
+              hoverBackgroundColor: "#5C0017",
+              borderRadius: 6,
+              borderSkipped: false,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+              grid: { color: "rgba(197, 165, 114, 0.22)" },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#5C0017",
+              borderColor: "#C5A572",
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 8,
             },
           },
         },

@@ -5,7 +5,7 @@ from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 
 from accounts.forms import (
     FinPilotAuthenticationForm,
@@ -49,6 +49,14 @@ class FinPilotLoginView(LoginView):
             )
             return self.form_invalid(form)
         return super().post(request, *args, **kwargs)
+
+    def get_success_url(self):
+        redirect_to = self.get_redirect_url()
+        if redirect_to:
+            return redirect_to
+        if self.request.user.is_staff:
+            return reverse("administration:dashboard")
+        return super().get_success_url()
 
     def form_valid(self, form):
         cache.delete(_login_throttle_key(self.request, self.request.POST.get("username", "")))
@@ -192,6 +200,14 @@ def settings_view(request):
 class FinPilotPasswordChangeView(OnboardingRequiredMixin, PasswordChangeView):
     template_name = "accounts/password_change.html"
     success_url = reverse_lazy("settings")
+
+    def get_success_url(self):
+        redirect_to = self.get_redirect_url()
+        if redirect_to:
+            return redirect_to
+        if self.request.user.is_staff:
+            return reverse("administration:dashboard")
+        return super().get_success_url()
 
     def form_valid(self, form):
         messages.success(self.request, "Password updated successfully.")

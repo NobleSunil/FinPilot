@@ -1,0 +1,72 @@
+{% extends "app_base.html" %}
+{% block title %}Default Categories — Admin — FinPilot{% endblock %}
+{% block page_title %}Default Categories{% endblock %}
+{% block header_actions %}
+<a href="{% url 'administration:category_create' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
+  <i data-lucide="plus" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
+  <span>Add Default Category</span>
+</a>
+{% endblock %}
+{% block content %}
+<div class="rounded-xl border border-[#C5A572]/60 bg-[#FFFDF9] px-4 py-3 text-xs text-[#6E5D61] mb-5 flex items-center gap-2.5 shadow-sm">
+  <i data-lucide="info" class="w-4 h-4 text-[#800020] shrink-0" aria-hidden="true"></i>
+  <span><strong class="text-[#800020]">Note:</strong> Applies to <strong>NEW accounts only</strong>. Existing users keep their own settings and categories.</span>
+</div>
+
+{% if categories %}
+<div class="fp-card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/40 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+        <tr>
+          <th class="px-4 py-3.5 font-semibold">Name</th>
+          <th class="px-4 py-3.5 font-semibold">Kind</th>
+          <th class="px-4 py-3.5 font-semibold">Essential</th>
+          <th class="px-4 py-3.5 font-semibold">Status</th>
+          <th class="px-4 py-3.5 font-semibold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#C5A572]/20">
+        {% for cat in categories %}
+        <tr class="fp-table-row">
+          <td class="px-4 py-3 font-medium text-[#23191B]">{{ cat.name }}</td>
+          <td class="px-4 py-3">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if cat.kind == 'income' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% else %}bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50{% endif %}">
+              {{ cat.get_kind_display }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-[#6E5D61]">{{ cat.is_essential|yesno:"Yes,No" }}</td>
+          <td class="px-4 py-3">
+            {% if cat.is_active %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-[#15803D] border border-emerald-200">Active</span>
+            {% else %}
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#6E5D61] border border-[#C5A572]/50">Disabled</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-3 fp-row-actions">
+            <a href="{% url 'administration:category_edit' cat.pk %}" class="text-[#800020] hover:underline font-medium">Edit</a>
+            <form method="post" action="{% url 'administration:category_toggle' cat.pk %}" class="inline">
+              {% csrf_token %}
+              <button type="submit" class="text-[#7A5C2E] hover:underline font-medium">
+                {% if cat.is_active %}Disable{% else %}Enable{% endif %}
+              </button>
+            </form>
+            <button
+              type="button"
+              data-confirm-delete
+              data-delete-url="{% url 'administration:category_delete' cat.pk %}"
+              data-delete-message="Delete default category '{{ cat.name }}'? Existing users' categories are not modified."
+              class="text-rose-600 hover:text-rose-700 font-medium"
+            >Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+  {% url 'administration:category_create' as create_cat_url %}
+  {% include "components/empty_state.html" with icon="layers" title="No default categories" description="Add default categories that new users receive on registration." action_url=create_cat_url action_label="Add Default Category" %}
+{% endif %}
+{% endblock %}

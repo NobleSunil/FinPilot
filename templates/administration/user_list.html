@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% block title %}Users — Admin — FinPilot{% endblock %}
+{% block page_title %}User Accounts{% endblock %}
+{% block content %}
+<p class="text-xs text-[#6E5D61] mb-4">
+  Activate, deactivate, or manage staff access. Aggregate account metadata only—no balances or personal records are shown.
+</p>
+
+<div class="fp-card p-4 mb-5">
+  <form
+    method="get"
+    action="{% url 'administration:user_list' %}"
+    hx-get="{% url 'administration:user_list' %}"
+    hx-target="#admin-users-table-container"
+    hx-push-url="true"
+    hx-trigger="change, keyup delay:300ms from:input[name='q'], submit"
+    class="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr_auto] gap-3 items-center"
+  >
+    <input
+      type="text"
+      name="q"
+      value="{{ q }}"
+      aria-label="Search username or email"
+      placeholder="Search username or email..."
+      class="w-full min-w-0 rounded-xl border border-[#C5A572]/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]"
+    >
+    <select
+      name="status"
+      aria-label="Filter users"
+      class="w-full min-w-0 rounded-xl border border-[#C5A572]/60 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]"
+    >
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Users</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+      <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Only</option>
+      <option value="staff" {% if status_filter == 'staff' %}selected{% endif %}>Staff Only</option>
+    </select>
+    <a href="{% url 'administration:user_list' %}" class="fp-btn-secondary px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#C5A572]" aria-hidden="true"></i>
+      <span>Reset</span>
+    </a>
+  </form>
+</div>
+
+<div id="admin-users-table-container">
+  {% include "administration/partials/user_table.html" %}
+</div>
+{% endblock %}

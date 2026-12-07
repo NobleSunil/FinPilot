@@ -8,6 +8,8 @@ from accounts.models import FinancialProfile
 
 
 def _needs_onboarding(user) -> bool:
+    if user.is_staff:
+        return False
     profile, _ = FinancialProfile.objects.get_or_create(user=user)
     return not profile.onboarding_completed
 

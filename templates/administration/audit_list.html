@@ -1,0 +1,58 @@
+{% extends "app_base.html" %}
+{% block title %}Audit Log — Admin — FinPilot{% endblock %}
+{% block page_title %}Administrative Audit Log{% endblock %}
+{% block content %}
+<p class="text-xs text-[#6E5D61] mb-4">
+  Read-only trail of account management and platform default changes. No financial values or passwords are stored.
+</p>
+
+{% if page_obj.object_list %}
+<div class="fp-card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/40 text-[11px] uppercase tracking-wider text-[#6E5D61]">
+        <tr>
+          <th class="px-4 py-3.5 font-semibold">Time</th>
+          <th class="px-4 py-3.5 font-semibold">Actor</th>
+          <th class="px-4 py-3.5 font-semibold">Action</th>
+          <th class="px-4 py-3.5 font-semibold">Target</th>
+          <th class="px-4 py-3.5 font-semibold">Detail</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-[#C5A572]/20">
+        {% for log in page_obj.object_list %}
+        <tr class="fp-table-row">
+          <td class="px-4 py-3 whitespace-nowrap text-[#6E5D61]">{{ log.created_at|date:"d M Y, H:i" }}</td>
+          <td class="px-4 py-3 font-medium text-[#23191B]">{{ log.actor.username|default:"system" }}</td>
+          <td class="px-4 py-3">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50">
+              {{ log.get_action_display }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-[#6E5D61]">{{ log.target_user.username|default:"—" }}</td>
+          <td class="px-4 py-3 text-xs text-[#6E5D61]">{{ log.detail|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="mt-4 flex items-center justify-between text-xs text-[#6E5D61]">
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}" class="fp-btn-secondary px-3 py-1.5 rounded-lg border">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}" class="fp-btn-secondary px-3 py-1.5 rounded-lg border">Next</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% else %}
+  {% url 'administration:dashboard' as staff_dash_url %}
+  {% include "components/empty_state.html" with icon="scroll-text" title="No audit log entries yet" description="Actions on users, system defaults, and default categories appear here automatically." action_url=staff_dash_url action_label="Admin Dashboard" %}
+{% endif %}
+{% endblock %}

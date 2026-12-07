@@ -1,0 +1,71 @@
+{% extends "app_base.html" %}
+{% block title %}Admin Dashboard — FinPilot{% endblock %}
+{% block page_title %}Platform Administration{% endblock %}
+{% block header_actions %}
+<a href="{% url 'administration:user_list' %}" class="fp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium">
+  <i data-lucide="users" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
+  <span>Manage Users</span>
+</a>
+<a href="{% url 'administration:defaults' %}" class="fp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium">
+  <i data-lucide="sliders" class="w-4 h-4 text-[#C5A572]" aria-hidden="true"></i>
+  <span>System Defaults</span>
+</a>
+{% endblock %}
+{% block content %}
+<div class="rounded-xl border border-[#C5A572]/60 bg-[#FFFDF9] px-4 py-3 text-xs text-[#6E5D61] mb-6 flex items-center gap-2.5 shadow-sm">
+  <i data-lucide="shield-check" class="w-4 h-4 text-[#800020] shrink-0" aria-hidden="true"></i>
+  <span><strong class="text-[#800020]">Privacy boundary:</strong> Aggregate data only. Individual financial records are not accessible to administrators.</span>
+</div>
+
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {% include "components/summary_card.html" with label="Total Users" value=stats.total_users icon="users" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Active: "|add:stats.active_users|stringformat:"s"|add:" · Inactive: "|add:stats.inactive_users|stringformat:"s" %}
+  {% include "components/summary_card.html" with label="New Signups (30d)" value=stats.new_users_30d icon="user-plus" icon_bg="bg-[#FAF7F0] text-[#15803D]" subtext="Last 7 days: "|add:stats.new_users_7d|stringformat:"s" %}
+  {% include "components/summary_card.html" with label="Active (30d) / Onboarded" value=stats.active_30d_users icon="activity" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Onboarded accounts: "|add:stats.onboarded_users|stringformat:"s" %}
+  {% include "components/summary_card.html" with label="Staff Accounts" value=stats.staff_count icon="shield" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Platform operators" %}
+</div>
+
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {% include "components/summary_card.html" with label="Total Transactions" value=stats.transactions_count icon="arrow-left-right" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Aggregate count only" %}
+  {% include "components/summary_card.html" with label="Total Loans" value=stats.loans_count icon="credit-card" icon_bg="bg-[#FAF7F0] text-[#C5A572]" subtext="Aggregate count only" %}
+  {% include "components/summary_card.html" with label="Total Goals" value=stats.goals_count icon="target" icon_bg="bg-[#FAF7F0] text-[#15803D]" subtext="Aggregate count only" %}
+  {% include "components/summary_card.html" with label="Total Investments" value=stats.investments_count icon="trending-up" icon_bg="bg-[#FAF7F0] text-[#800020]" subtext="Aggregate count only" %}
+</div>
+
+{{ stats.signups_6m|json_script:"staff-signups-data" }}
+
+<div class="grid lg:grid-cols-5 gap-6">
+  <div class="lg:col-span-3 fp-card p-6">
+    <h2 class="text-base font-semibold text-[#23191B] mb-1">Monthly User Signups (6 Months)</h2>
+    <p class="text-xs text-[#6E5D61] mb-4">New registrations per calendar month</p>
+    <div class="h-64">
+      <canvas id="staff-signups-bar"></canvas>
+    </div>
+  </div>
+
+  <div class="lg:col-span-2 fp-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-[#C5A572]/35 flex items-center justify-between">
+      <h2 class="text-base font-semibold text-[#23191B]">Latest Audit Events</h2>
+      <a href="{% url 'administration:audit_list' %}" class="text-xs font-semibold text-[#800020] hover:underline">View all</a>
+    </div>
+    {% if recent_logs %}
+    <ul class="divide-y divide-[#C5A572]/20 text-sm">
+      {% for log in recent_logs %}
+      <li class="px-5 py-3 flex items-start justify-between gap-3">
+        <div>
+          <p class="font-medium text-[#23191B]">{{ log.get_action_display }}</p>
+          <p class="text-xs text-[#6E5D61]">
+            {% if log.actor %}{{ log.actor.username }}{% else %}system{% endif %}
+            {% if log.target_user %} → {{ log.target_user.username }}{% endif %}
+            {% if log.detail %} · {{ log.detail }}{% endif %}
+          </p>
+        </div>
+        <span class="text-[11px] text-[#6E5D61] whitespace-nowrap">{{ log.created_at|date:"d M, H:i" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="p-5 text-sm text-[#6E5D61]">No administrative actions recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
