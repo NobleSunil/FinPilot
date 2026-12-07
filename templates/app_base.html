@@ -113,41 +113,37 @@
   </aside>
 
   <div id="main-shell" class="fp-main-shell flex-1 flex flex-col min-w-0">
-    <header class="fp-utility-bar sticky top-0 z-20 h-14 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <button
-          id="sidebar-toggle"
-          type="button"
-          title="Open navigation menu"
-          aria-expanded="false"
-          aria-controls="app-sidebar"
-          aria-label="Open navigation menu"
-          class="lg:hidden p-2 rounded-xl border border-[#C5A572]/55 bg-[#FFFDF9] text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
-        >
-          <i data-lucide="menu" class="w-4 h-4"></i>
-        </button>
-        <a href="{% url 'dashboard' %}" class="fp-topbar-brand items-center gap-2 font-bold text-[#800020]">
-          <i data-lucide="compass" class="w-4 h-4 text-[#C5A572]"></i>
-          <span class="fp-display text-base">FinPilot</span>
-        </a>
-        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#6E5D61]">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#C5A572]"></i>
-          <span>Private Personal Finance Workspace</span>
-        </span>
-      </div>
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 max-w-6xl w-full mx-auto fp-fade-in">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <button
+            id="sidebar-toggle"
+            type="button"
+            title="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="app-sidebar"
+            aria-label="Open navigation menu"
+            class="lg:hidden p-2 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
+          >
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <a href="{% url 'dashboard' %}" class="fp-topbar-brand items-center gap-2 px-3 py-1.5 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 font-bold text-[#800020] shadow-sm">
+            <i data-lucide="compass" class="w-4 h-4 text-[#C5A572]"></i>
+            <span class="fp-display text-sm">FinPilot</span>
+          </a>
+        </div>
 
-      <div class="flex items-center gap-2.5">
-        <a href="{% url 'transaction_create' %}" class="hidden sm:inline-flex fp-btn-secondary items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold">
-          <i data-lucide="plus" class="w-3.5 h-3.5 text-[#C5A572]"></i>
-          <span>Add Transaction</span>
-        </a>
+        <div class="relative ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 backdrop-blur-md p-1 shadow-sm">
+          <a href="{% url 'transaction_create' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF7F0] border border-[#C5A572]/45 text-xs font-semibold text-[#800020] hover:bg-[#800020] hover:text-[#FAF7F0] hover:border-[#800020] transition-colors">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-[#C5A572]"></i>
+            <span>Add Transaction</span>
+          </a>
 
-        <div class="relative">
           <button
             id="user-menu-toggle"
             type="button"
             aria-expanded="false"
-            class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#C5A572]/55 bg-[#FFFDF9] text-sm text-[#23191B] hover:border-[#C5A572] shadow-sm transition-all"
+            class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full text-sm text-[#23191B] hover:bg-[#FAF7F0] transition-colors"
           >
             <span class="w-6 h-6 rounded-full bg-[#800020] text-[#FAF7F0] text-[11px] font-bold flex items-center justify-center uppercase">
               {{ request.user.first_name|default:request.user.username|slice:":1" }}
@@ -158,7 +154,7 @@
 
           <div
             id="user-menu-panel"
-            class="hidden absolute right-0 mt-2 w-56 fp-card p-1.5 z-40 fp-fade-in"
+            class="hidden absolute right-0 top-full mt-2 w-56 fp-card p-1.5 z-40 fp-fade-in"
           >
             <div class="px-3 py-2 border-b border-[#C5A572]/30 mb-1">
               <p class="text-xs font-semibold text-[#23191B]">{{ request.user.first_name|default:request.user.username }}</p>
@@ -186,9 +182,7 @@
           </div>
         </div>
       </div>
-    </header>
 
-    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-6xl w-full mx-auto fp-fade-in">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <h1 class="text-2xl font-bold text-[#23191B] tracking-tight">{% block page_title %}FinPilot{% endblock %}</h1>
         <div class="flex flex-wrap items-center gap-2.5">

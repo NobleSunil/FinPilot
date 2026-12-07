@@ -294,12 +294,6 @@ html.fp-mobile-sidebar-open .fp-sidebar nav {
   transform: translateX(0);
 }
 
-.fp-utility-bar {
-  background: rgba(250, 247, 240, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(197, 165, 114, 0.35);
-}
-
 /* Primary Burgundy Buttons & Secondary Ivory/Gold Buttons */
 .fp-btn-primary,
 .fp-btn-dark,
