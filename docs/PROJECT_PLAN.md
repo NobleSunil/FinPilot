@@ -44,6 +44,13 @@ FinPilot is an MCA major project personal finance platform built with Django 5.2
   - *Live-only Net Worth:* Net worth is computed live from balances, goals, investments, and loan schedules; historical net worth snapshots are not stored, so reports display `"Net Worth as of Today"`.
   - *Illustrative math:* Projections, insights, and reports depend on user-entered assumptions and are not financial advice.
 
-## 7. Engineering Rules (`AGENTS.md`)
+## 7. Admin Module (`administration`)
+- **Features:** Staff panel at `/staff/` (overview metrics + 6-month signup chart, user search/filter & activation/staff toggles, `SystemDefaults` editor, `DefaultCategory` CRUD/toggle, and `AdminActionLog` viewer), active-superuser-only Django admin (`ADMIN_URL`), and idempotent `ensure_admin` CLI (`ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+- **Roles & Access Control:** Normal users receive `404` on all `/staff/` routes. Non-superuser staff (`is_staff=True`) can view aggregate metrics, toggle non-staff users' active status, and edit defaults/categories, but receive `404` on staff grant/revoke and Django admin. Active superusers (`is_superuser=True`) hold full access; self-demotion/self-deactivation and deactivating the last active superuser are blocked.
+- **Privacy Principle:** Staff never access individual user financial records (transactions, budgets, loans, goals, investments, recurring items, allocation plans, or monetary totals). Metrics use SQL aggregate counts only, and personal finance models are excluded from Django admin.
+- **Audit Log & Semantics:** Every POST-only admin mutation wraps an `AdminActionLog` insert inside `transaction.atomic()`. `SystemDefaults` and `DefaultCategory` govern new registrations only and never alter existing users.
+- **Limitations:** Active superusers can reset user passwords via Django admin; `AdminActionLog` lives in the primary database and is not cryptographically tamper-proof; defaults apply solely to newly registered accounts.
+
+## 8. Engineering Rules (`AGENTS.md`)
 - No new dependencies without explicit approval; keep codebase lean and reuse shared templates/components.
 - One feature per commit; run `ruff check .` and `python manage.py test` before committing.

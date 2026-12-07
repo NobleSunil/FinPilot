@@ -1,4 +1,4 @@
-# FinPilot (Phase 1, 2A, 2B & 3A)
+# FinPilot (Phase 1, 2A, 2B, 3A & Admin Module)
 
 Personal finance web application built with Django 5.2, PostgreSQL, Django Templates, HTMX, Tailwind CSS (standalone v3.4.17 build), and Chart.js.
 
@@ -7,6 +7,7 @@ Personal finance web application built with Django 5.2, PostgreSQL, Django Templ
 - **Phase 2A:** Debt & Loan tracking (repayments, amortisation schedule, prepayment simulator, Snowball vs. Avalanche comparison), Goals & Emergency Fund planning (adequacy & what-if calculator), Investments portfolio (category guide & 3-scenario SIP projection chart), and Net Worth dashboard.
 - **Phase 2B:** Smart Salary Allocation (`/allocation/`) with 8-step waterfall, plan saving, and plan vs. actuals; Forecasting & Retirement (`/forecast/`) with editable assumptions, 3-scenario net worth projection, retirement corpus & gap analysis, and purchasing-power helper; rule-based Insights (`/insights/`). *(Projections and suggestions are illustrative, based on editable assumptions, and not financial advice.)*
 - **Phase 3A:** Printable Monthly & Annual Reports (`/reports/`) with A4 `@media print` styling, environment-driven security hardening, cache-backed login throttling, `/healthz/` readiness probe, custom 403/404/500 error pages, N+1 query batching, accessibility polish, and a minified Tailwind CSS production build.
+- **Admin Module:** Staff management panel (`/staff/`) with aggregate-only platform metrics, user activation & staff-role management, editable platform defaults (`SystemDefaults`, `DefaultCategory`) for new accounts, audit logging, restricted superuser-only Django admin, and idempotent `ensure_admin` provisioning.
 
 ## Windows Setup (PowerShell)
 
@@ -37,6 +38,9 @@ Personal finance web application built with Django 5.2, PostgreSQL, Django Templ
    | `LOG_LEVEL` | `INFO` | Console logging threshold |
    | `EMAIL_BACKEND` | `django.core.mail.backends.console.EmailBackend` | Email backend |
    | `DEFAULT_FROM_EMAIL` | `FinPilot <noreply@finpilot.local>` | Default sender address |
+   | `ADMIN_USERNAME` | *(optional)* | Target username for `python manage.py ensure_admin` |
+   | `ADMIN_EMAIL` | *(optional)* | Email address for `ensure_admin` |
+   | `ADMIN_PASSWORD` | *(optional)* | Password (min 8 chars) applied by `ensure_admin` |
 
 3. **Create the PostgreSQL role and database**
    ```powershell
@@ -50,7 +54,14 @@ Personal finance web application built with Django 5.2, PostgreSQL, Django Templ
    python manage.py migrate
    python manage.py seed_demo
    ```
-   Demo login: `demo` / `demo12345`
+   Demo logins seeded locally: `demo` / `demo12345` (standard user) and `manager` / `manager12345` (non-superuser staff). If you have a local dev superuser `admin` / `admin12345`, change its password immediately or provision credentials via `ensure_admin` before deployment.
+
+## Admin Module & Governance
+
+- **Roles:** Standard users access personal finance features; **Staff (`is_staff=True`)** can open `/staff/` to view aggregate platform counts, activate/deactivate standard users, and manage defaults/categories; **Active Superusers (`is_superuser=True`)** additionally grant/revoke staff roles and access Django admin (`/admin/`, configurable via `ADMIN_URL`). Unauthorized requests to `/staff/` receive `404`.
+- **Privacy Principle:** Administrators manage accounts and platform defaults only—they never view any user's financial records, balances, or amounts. The staff dashboard shows aggregate counts only, and personal finance models remain intentionally unregistered from Django admin.
+- **New Accounts Only:** Changes to `SystemDefaults` and `DefaultCategory` affect newly registered user profiles and seeded categories going forward; existing user settings and categories are untouched.
+- **Idempotent Admin Setup:** Set `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in your environment and run `python manage.py ensure_admin` to create or update the active superuser without interactive prompts.
 
 5. **Run the development server & CSS build scripts**
    ```powershell
