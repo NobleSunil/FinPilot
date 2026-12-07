@@ -164,10 +164,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (selected && selected.disabled) {
         categorySelect.value = "";
       }
+      categorySelect.dispatchEvent(new Event("fp:sync"));
     };
     syncCategories();
     kindSelect.addEventListener("change", syncCategories);
   }
+
+  enhanceSelects(document);
 
   if (window.Chart) {
     window.Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
@@ -453,10 +456,11 @@ function renderInvestmentProjectionChart() {
   });
 }
 
-document.addEventListener("htmx:afterSwap", () => {
+document.addEventListener("htmx:afterSwap", (event) => {
   if (window.lucide) {
     window.lucide.createIcons();
   }
+  enhanceSelects(event.target || document);
   renderInvestmentProjectionChart();
   renderNetWorthForecastChart();
 });
@@ -532,5 +536,159 @@ function renderNetWorthForecastChart() {
         },
       },
     },
+  });
+}
+
+let selectGlobalListenersBound = false;
+
+function closeAllCustomSelects(exceptWrap = null) {
+  document.querySelectorAll(".fp-select-wrap.is-open").forEach((wrap) => {
+    if (wrap === exceptWrap) return;
+    wrap.classList.remove("is-open");
+    const btn = wrap.querySelector(".fp-select-trigger");
+    const menu = wrap.querySelector(".fp-select-menu");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (menu) menu.classList.add("hidden");
+  });
+}
+
+function enhanceSelects(root) {
+  const scope = root && root.querySelectorAll ? root : document;
+  if (!selectGlobalListenersBound) {
+    selectGlobalListenersBound = true;
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".fp-select-wrap")) {
+        closeAllCustomSelects();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeAllCustomSelects();
+      }
+    });
+  }
+
+  scope.querySelectorAll("select:not([multiple])").forEach((select) => {
+    if (select.dataset.fpEnhanced === "1") return;
+    select.dataset.fpEnhanced = "1";
+
+    const wrap = document.createElement("div");
+    wrap.className = "fp-select-wrap";
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.classList.add("fp-native-select-hidden");
+    select.tabIndex = -1;
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "fp-select-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "truncate";
+    trigger.appendChild(labelSpan);
+    trigger.insertAdjacentHTML(
+      "beforeend",
+      '<svg class="fp-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+    );
+
+    const menu = document.createElement("div");
+    menu.className = "fp-select-menu hidden";
+    menu.setAttribute("role", "listbox");
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    const syncTrigger = () => {
+      const selectedOpt = select.options[select.selectedIndex] || select.options[0];
+      labelSpan.textContent = selectedOpt ? selectedOpt.textContent : "Select";
+    };
+
+    const buildMenu = () => {
+      menu.innerHTML = "";
+      Array.from(select.options).forEach((opt) => {
+        if (opt.hidden || opt.disabled) return;
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "fp-select-option";
+        item.setAttribute("role", "option");
+        item.dataset.value = opt.value;
+        const isSelected = opt.value === select.value;
+        if (isSelected) {
+          item.classList.add("is-selected");
+          item.setAttribute("aria-selected", "true");
+        }
+        const textSpan = document.createElement("span");
+        textSpan.className = "truncate";
+        textSpan.textContent = opt.textContent;
+        item.appendChild(textSpan);
+        if (isSelected) {
+          item.insertAdjacentHTML(
+            "beforeend",
+            '<svg class="w-3.5 h-3.5 text-[#E2C99C] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+          );
+        }
+        item.addEventListener("click", () => {
+          const changed = select.value !== opt.value;
+          select.value = opt.value;
+          syncTrigger();
+          closeAllCustomSelects();
+          trigger.focus();
+          if (changed) {
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+        menu.appendChild(item);
+      });
+    };
+
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = !wrap.classList.contains("is-open");
+      closeAllCustomSelects(willOpen ? wrap : null);
+      if (willOpen) {
+        buildMenu();
+        wrap.classList.add("is-open");
+        menu.classList.remove("hidden");
+        trigger.setAttribute("aria-expanded", "true");
+        const active = menu.querySelector(".fp-select-option.is-selected");
+        if (active) active.scrollIntoView({ block: "nearest" });
+      } else {
+        closeAllCustomSelects();
+      }
+    });
+
+    trigger.addEventListener("keydown", (event) => {
+      const isOpen = wrap.classList.contains("is-open");
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!isOpen) {
+          trigger.click();
+        }
+        const items = Array.from(menu.querySelectorAll(".fp-select-option"));
+        if (!items.length) return;
+        const currIdx = items.findIndex((el) => el.classList.contains("is-highlighted"));
+        const selIdx = items.findIndex((el) => el.classList.contains("is-selected"));
+        const baseIdx = currIdx >= 0 ? currIdx : Math.max(selIdx, 0);
+        const nextIdx =
+          event.key === "ArrowDown"
+            ? (baseIdx + 1) % items.length
+            : (baseIdx - 1 + items.length) % items.length;
+        items.forEach((el) => el.classList.remove("is-highlighted"));
+        items[nextIdx].classList.add("is-highlighted");
+        items[nextIdx].scrollIntoView({ block: "nearest" });
+      } else if (event.key === "Enter" && isOpen) {
+        const highlighted = menu.querySelector(".fp-select-option.is-highlighted");
+        if (highlighted) {
+          event.preventDefault();
+          highlighted.click();
+        }
+      }
+    });
+
+    select.addEventListener("change", syncTrigger);
+    select.addEventListener("fp:sync", syncTrigger);
+    syncTrigger();
   });
 }

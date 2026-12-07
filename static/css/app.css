@@ -427,6 +427,124 @@ dialog[open] {
   border-color: #C5A572;
 }
 
+/* Custom Burgundy/Ivory/Gold Dropdowns (replaces browser blue highlight) */
+.fp-native-select-hidden {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.fp-select-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.fp-select-wrap.is-open {
+  z-index: 45;
+}
+
+.fp-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(197, 165, 114, 0.6);
+  background: #ffffff;
+  color: #23191B;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: left;
+  transition:
+    border-color 160ms var(--fp-ease),
+    box-shadow 160ms var(--fp-ease),
+    background-color 160ms var(--fp-ease);
+}
+
+.fp-select-trigger:hover {
+  border-color: #C5A572;
+}
+
+.fp-select-wrap.is-open .fp-select-trigger,
+.fp-select-trigger:focus-visible {
+  border-color: #800020;
+  box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.16);
+}
+
+.fp-select-chevron {
+  width: 1rem;
+  height: 1rem;
+  color: #C5A572;
+  flex-shrink: 0;
+  transition: transform 200ms var(--fp-ease);
+}
+
+.fp-select-wrap.is-open .fp-select-chevron {
+  transform: rotate(180deg);
+  color: #800020;
+}
+
+.fp-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 50;
+  max-height: 15.5rem;
+  overflow-y: auto;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(197, 165, 114, 0.7);
+  background: #FFFDF9;
+  padding: 0.3rem;
+  box-shadow:
+    0 16px 34px -8px rgba(92, 0, 23, 0.24),
+    0 4px 12px rgba(197, 165, 114, 0.18);
+  animation: fpFadeSlideUp 160ms var(--fp-ease) both;
+}
+
+.fp-select-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #23191B;
+  text-align: left;
+  transition: background-color 130ms var(--fp-ease), color 130ms var(--fp-ease);
+}
+
+.fp-select-option:hover,
+.fp-select-option.is-highlighted {
+  background: #FAF7F0;
+  color: #800020;
+}
+
+.fp-select-option.is-selected {
+  background: #800020;
+  color: #FAF7F0;
+  font-weight: 600;
+}
+
+.fp-select-option.is-selected:hover {
+  background: #6B001B;
+  color: #FAF7F0;
+}
+
+select option:checked {
+  background-color: #800020;
+  color: #FAF7F0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
