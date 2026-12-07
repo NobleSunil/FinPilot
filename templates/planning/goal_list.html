@@ -126,8 +126,8 @@
       class="grid sm:grid-cols-2 gap-3 mb-4"
     >
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Goal (optional)</label>
-        <select name="goal_id" class="w-full rounded-xl border border-[#C5A572]/60 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="whatif-goal" class="block text-xs font-medium text-[#6E5D61] mb-1">Goal (optional)</label>
+        <select id="whatif-goal" name="goal_id" class="w-full rounded-xl border border-[#C5A572]/60 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
           <option value="">Custom Target</option>
           {% for g in all_goals %}
           <option value="{{ g.pk }}">{{ g.name }}</option>
@@ -135,16 +135,16 @@
         </select>
       </div>
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Custom Target (₹)</label>
-        <input type="number" step="0.01" min="0" name="target_amount" value="100000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="whatif-target" class="block text-xs font-medium text-[#6E5D61] mb-1">Custom Target (₹)</label>
+        <input id="whatif-target" type="number" step="0.01" min="0" name="target_amount" value="100000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
       </div>
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Monthly Contribution (₹)</label>
-        <input type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="whatif-monthly" class="block text-xs font-medium text-[#6E5D61] mb-1">Monthly Contribution (₹)</label>
+        <input id="whatif-monthly" type="number" step="0.01" min="0" name="monthly_amount" value="10000" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
       </div>
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Target Date (optional)</label>
-        <input type="date" name="target_date" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="whatif-date" class="block text-xs font-medium text-[#6E5D61] mb-1">Target Date (optional)</label>
+        <input id="whatif-date" type="date" name="target_date" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
       </div>
     </form>
     <div id="goal-what-if-result" class="text-sm text-[#6E5D61]">

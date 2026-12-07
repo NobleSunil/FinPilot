@@ -58,16 +58,16 @@
       class="grid sm:grid-cols-3 gap-3 mb-4"
     >
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Extra Monthly (₹)</label>
-        <input type="number" step="0.01" min="0" name="extra_monthly" value="0" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="sim-extra-monthly" class="block text-xs font-medium text-[#6E5D61] mb-1">Extra Monthly (₹)</label>
+        <input id="sim-extra-monthly" type="number" step="0.01" min="0" name="extra_monthly" value="0" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
       </div>
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Lump Sum (₹)</label>
-        <input type="number" step="0.01" min="0" name="lump_sum" value="0" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="sim-lump-sum" class="block text-xs font-medium text-[#6E5D61] mb-1">Lump Sum (₹)</label>
+        <input id="sim-lump-sum" type="number" step="0.01" min="0" name="lump_sum" value="0" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
       </div>
       <div>
-        <label class="block text-xs font-medium text-[#6E5D61] mb-1">Lump Month #</label>
-        <input type="number" min="1" name="lump_month" value="1" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
+        <label for="sim-lump-month" class="block text-xs font-medium text-[#6E5D61] mb-1">Lump Month #</label>
+        <input id="sim-lump-month" type="number" min="1" name="lump_month" value="1" class="w-full rounded-xl border border-[#C5A572]/60 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]/20 focus:border-[#800020]">
       </div>
     </form>
     <div id="simulation-result" class="text-sm text-[#6E5D61]">

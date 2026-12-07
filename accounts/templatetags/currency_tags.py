@@ -33,3 +33,19 @@ def format_inr(value) -> str:
         grouped = int_part
 
     return f"{sign}\u20b9{grouped}.{dec_part}"
+
+
+@register.filter(name="accessible_field")
+def accessible_field(bound_field):
+    """Render a BoundField with aria-describedby and aria-invalid wired automatically."""
+    described_by = []
+    if bound_field.help_text:
+        described_by.append(f"{bound_field.id_for_label}-help")
+    if bound_field.errors:
+        described_by.append(f"{bound_field.id_for_label}-error")
+    attrs = {}
+    if described_by:
+        attrs["aria-describedby"] = " ".join(described_by)
+    if bound_field.errors:
+        attrs["aria-invalid"] = "true"
+    return bound_field.as_widget(attrs=attrs) if attrs else bound_field.as_widget()

@@ -9,7 +9,8 @@
 </script>
 {% endblock %}
 {% block body %}
-<div class="min-h-screen flex">
+<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#800020] focus:text-[#FAF7F0] focus:border focus:border-[#C5A572] focus:font-semibold focus:shadow-lg">Skip to content</a>
+<div class="min-h-screen flex" hx-indicator="#fp-htmx-indicator">
   <div id="sidebar-backdrop" class="fp-sidebar-backdrop fixed inset-0 z-30 bg-[#23191B]/45 backdrop-blur-sm lg:hidden"></div>
 
   <aside
@@ -45,8 +46,8 @@
       <div>
         <p class="fp-side-heading px-3 mb-2">Overview</p>
         <div class="space-y-1">
-          <a href="{% url 'dashboard' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if request.resolver_match.url_name == 'dashboard' %}fp-side-link-active{% endif %}">
-            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 {% if request.resolver_match.url_name == 'dashboard' %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'dashboard' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if request.resolver_match.url_name == 'dashboard' %}fp-side-link-active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 {% if request.resolver_match.url_name == 'dashboard' %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Dashboard</span>
           </a>
         </div>
@@ -55,20 +56,20 @@
       <div class="pt-4 border-t border-[#C5A572]/20">
         <p class="fp-side-heading px-3 mb-2">Cashflow &amp; Ledger</p>
         <div class="space-y-1">
-          <a href="{% url 'transaction_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'transaction' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0 {% if 'transaction' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'transaction_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'transaction' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'transaction' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0 {% if 'transaction' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Transactions</span>
           </a>
-          <a href="{% url 'budget_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'budget' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="wallet" class="w-4 h-4 shrink-0 {% if 'budget' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'budget_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'budget' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'budget' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0 {% if 'budget' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Budgets</span>
           </a>
-          <a href="{% url 'recurring_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'recurring' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="repeat" class="w-4 h-4 shrink-0 {% if 'recurring' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'recurring_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'recurring' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'recurring' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="repeat" class="w-4 h-4 shrink-0 {% if 'recurring' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Recurring Items</span>
           </a>
-          <a href="{% url 'category_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'category' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="tags" class="w-4 h-4 shrink-0 {% if 'category' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'category_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'category' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'category' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="tags" class="w-4 h-4 shrink-0 {% if 'category' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Categories</span>
           </a>
         </div>
@@ -77,20 +78,20 @@
       <div class="pt-4 border-t border-[#C5A572]/20">
         <p class="fp-side-heading px-3 mb-2">Wealth &amp; Planning</p>
         <div class="space-y-1">
-          <a href="{% url 'allocation' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'allocation' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="pie-chart" class="w-4 h-4 shrink-0 {% if 'allocation' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'allocation' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'allocation' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'allocation' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="pie-chart" class="w-4 h-4 shrink-0 {% if 'allocation' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Salary Allocation</span>
           </a>
-          <a href="{% url 'debt_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="credit-card" class="w-4 h-4 shrink-0 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'debt_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0 {% if 'debt' in request.resolver_match.url_name or 'loan' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Debt &amp; Loans</span>
           </a>
-          <a href="{% url 'goal_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'goal' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="target" class="w-4 h-4 shrink-0 {% if 'goal' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'goal_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'goal' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'goal' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="target" class="w-4 h-4 shrink-0 {% if 'goal' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Goals &amp; Savings</span>
           </a>
-          <a href="{% url 'investment_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'investment' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="trending-up" class="w-4 h-4 shrink-0 {% if 'investment' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'investment_list' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'investment' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'investment' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="trending-up" class="w-4 h-4 shrink-0 {% if 'investment' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Investments</span>
           </a>
         </div>
@@ -99,16 +100,16 @@
       <div class="pt-4 border-t border-[#C5A572]/20">
         <p class="fp-side-heading px-3 mb-2">Future &amp; Insights</p>
         <div class="space-y-1">
-          <a href="{% url 'forecast' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'forecast' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="activity" class="w-4 h-4 shrink-0 {% if 'forecast' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'forecast' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'forecast' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'forecast' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="activity" class="w-4 h-4 shrink-0 {% if 'forecast' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Forecast &amp; Retirement</span>
           </a>
-          <a href="{% url 'insights' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'insights' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="sparkles" class="w-4 h-4 shrink-0 {% if 'insights' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'insights' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'insights' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'insights' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="sparkles" class="w-4 h-4 shrink-0 {% if 'insights' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Smart Insights</span>
           </a>
-          <a href="{% url 'reports' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'report' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="file-text" class="w-4 h-4 shrink-0 {% if 'report' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
+          <a href="{% url 'reports' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'report' in request.resolver_match.url_name %}fp-side-link-active{% endif %}" {% if 'report' in request.resolver_match.url_name %}aria-current="page"{% endif %}>
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0 {% if 'report' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}" aria-hidden="true"></i>
             <span>Reports</span>
           </a>
         </div>
@@ -118,7 +119,7 @@
 
   {% with u=request.resolver_match.url_name|default:'' %}
   <div id="main-shell" class="fp-main-shell flex-1 flex flex-col min-w-0 {% if u == 'dashboard' %}fp-bg-dashboard{% elif 'transaction' in u or 'report' in u %}fp-bg-ledger{% elif 'budget' in u %}fp-bg-budgets{% elif 'recurring' in u %}fp-bg-recurring{% elif 'category' in u %}fp-bg-categories{% elif 'allocation' in u %}fp-bg-allocation{% elif 'debt' in u or 'loan' in u %}fp-bg-debt{% elif 'goal' in u %}fp-bg-goals{% elif 'investment' in u %}fp-bg-investments{% elif 'forecast' in u %}fp-bg-forecast{% elif 'insights' in u %}fp-bg-insights{% else %}fp-bg-settings{% endif %}">
-    <main class="flex-1 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 max-w-6xl w-full mx-auto fp-fade-in">
+    <main id="main-content" tabindex="-1" class="flex-1 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 max-w-6xl w-full mx-auto fp-fade-in focus:outline-none">
       <div class="fp-print-hide flex items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-2.5">
           <button
@@ -128,9 +129,9 @@
             aria-expanded="false"
             aria-controls="app-sidebar"
             aria-label="Open navigation menu"
-            class="lg:hidden p-2 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
+            class="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
           >
-            <i data-lucide="menu" class="w-4 h-4"></i>
+            <i data-lucide="menu" class="w-4 h-4" aria-hidden="true"></i>
           </button>
           <a href="{% url 'dashboard' %}" class="fp-topbar-brand items-center gap-2 px-3 py-1.5 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 font-bold text-[#800020] shadow-sm">
             <i data-lucide="compass" class="w-4 h-4 text-[#C5A572]"></i>
@@ -143,7 +144,8 @@
             id="user-menu-toggle"
             type="button"
             aria-expanded="false"
-            class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 backdrop-blur-md text-sm text-[#23191B] hover:border-[#C5A572] shadow-sm transition-all"
+            aria-label="Account menu"
+            class="min-h-[40px] flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full border border-[#C5A572]/60 bg-[#FFFDF9]/95 backdrop-blur-md text-sm text-[#23191B] hover:border-[#C5A572] shadow-sm transition-all"
           >
             <span class="w-6 h-6 rounded-full bg-[#800020] text-[#FAF7F0] text-[11px] font-bold flex items-center justify-center uppercase">
               {{ request.user.first_name|default:request.user.username|slice:":1" }}
@@ -191,10 +193,27 @@
       </div>
 
       {% include "components/messages.html" %}
+      <div
+        id="fp-htmx-error"
+        role="alert"
+        class="hidden fp-print-hide mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border bg-rose-50 border-rose-200 text-rose-800 shadow-sm"
+      >
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span id="fp-htmx-error-text">Unable to update right now. Please check your connection and try again.</span>
+        </div>
+        <button type="button" data-dismiss-htmx-error aria-label="Dismiss error" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-lg hover:bg-black/5">
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
       {% block content %}{% endblock %}
     </main>
   </div>
   {% endwith %}
+</div>
+<div id="fp-htmx-indicator" role="status" aria-live="polite" class="htmx-indicator fp-print-hide fixed bottom-5 right-5 z-50 items-center gap-2 px-3.5 py-2 rounded-full bg-[#800020] text-[#FAF7F0] border border-[#C5A572] text-xs font-semibold shadow-lg">
+  <span class="w-3 h-3 rounded-full border-2 border-[#E2C99C] border-t-transparent animate-spin" aria-hidden="true"></span>
+  <span>Updating…</span>
 </div>
 {% include "components/confirm_delete.html" %}
 {% endblock %}

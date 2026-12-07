@@ -12,7 +12,7 @@
     <canvas id="nw-forecast-chart"></canvas>
   </div>
 
-  <div class="overflow-hidden rounded-xl border border-[#C5A572]/45">
+  <div class="overflow-x-auto rounded-xl border border-[#C5A572]/45">
     <table class="w-full text-sm text-left">
       <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
         <tr>
@@ -27,7 +27,7 @@
         <tr class="fp-table-row">
           <td class="px-3 py-2.5 font-semibold text-[#23191B]">Yr {{ row.year }}</td>
           <td class="px-3 py-2.5 text-right text-[#6E5D61]">{{ row.conservative|inr }}</td>
-          <td class="px-3 py-2.5 text-right font-semibold text-[#A68552]">{{ row.moderate|inr }}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-[#7A5C2E]">{{ row.moderate|inr }}</td>
           <td class="px-3 py-2.5 text-right font-semibold text-[#800020]">{{ row.optimistic|inr }}</td>
         </tr>
         {% endfor %}

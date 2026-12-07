@@ -120,6 +120,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const dismissHtmx = event.target.closest("[data-dismiss-htmx-error]");
+    if (dismissHtmx) {
+      const errBox = document.getElementById("fp-htmx-error");
+      if (errBox) errBox.classList.add("hidden");
+      return;
+    }
+
     const printBtn = event.target.closest("[data-print-report]");
     if (printBtn) {
       window.print();
@@ -178,6 +185,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   enhanceSelects(document);
   enhanceDateInputs(document);
+
+  document.querySelectorAll("[data-alert-box][data-auto-dismiss]").forEach((box) => {
+    const ms = Number(box.getAttribute("data-auto-dismiss")) || 5000;
+    window.setTimeout(() => {
+      if (box && box.parentNode) box.remove();
+    }, ms);
+  });
 
   if (window.Chart) {
     window.Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
@@ -462,6 +476,18 @@ function renderInvestmentProjectionChart() {
     },
   });
 }
+
+document.addEventListener("htmx:beforeRequest", () => {
+  const errBox = document.getElementById("fp-htmx-error");
+  if (errBox) errBox.classList.add("hidden");
+});
+
+const showHtmxError = () => {
+  const errBox = document.getElementById("fp-htmx-error");
+  if (errBox) errBox.classList.remove("hidden");
+};
+document.addEventListener("htmx:responseError", showHtmxError);
+document.addEventListener("htmx:sendError", showHtmxError);
 
 document.addEventListener("htmx:afterSwap", (event) => {
   if (window.lucide) {

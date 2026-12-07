@@ -36,11 +36,11 @@
     </div>
     <div class="rounded-xl border border-[#C5A572]/45 bg-[#FAF7F0] p-4">
       <p class="text-xs text-[#6E5D61]">Extra Monthly Needed</p>
-      <p class="fp-display text-lg font-bold text-[#A68552] mt-1">{{ ret_ctx.result.extra_monthly_needed|inr }}/mo</p>
+      <p class="fp-display text-lg font-bold text-[#7A5C2E] mt-1">{{ ret_ctx.result.extra_monthly_needed|inr }}/mo</p>
     </div>
   </div>
 
-  <div class="overflow-hidden rounded-xl border border-[#C5A572]/45">
+  <div class="overflow-x-auto rounded-xl border border-[#C5A572]/45">
     <table class="w-full text-sm text-left">
       <thead class="bg-[#FAF7F0] border-b border-[#C5A572]/35 text-[11px] uppercase tracking-wider text-[#6E5D61]">
         <tr>
@@ -58,7 +58,7 @@
           <td class="px-4 py-2.5 text-right text-[#6E5D61]">{{ row.rate }}%</td>
           <td class="px-4 py-2.5 text-right font-semibold text-[#23191B]">{{ row.projected_corpus|inr }}</td>
           <td class="px-4 py-2.5 text-right {% if row.gap > 0 %}text-[#800020]{% else %}text-[#15803D]{% endif %}">{{ row.gap|inr }}</td>
-          <td class="px-4 py-2.5 text-right font-medium text-[#A68552]">{{ row.extra_monthly_needed|inr }}/mo</td>
+          <td class="px-4 py-2.5 text-right font-medium text-[#7A5C2E]">{{ row.extra_monthly_needed|inr }}/mo</td>
         </tr>
         {% endfor %}
       </tbody>

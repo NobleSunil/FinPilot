@@ -1,13 +1,18 @@
 {% if messages %}
-<div class="space-y-2.5 mb-5">
+<div class="fp-print-hide space-y-2.5 mb-5">
   {% for message in messages %}
-  <div data-alert-box class="fp-fade-in flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border shadow-sm {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'warning' %}bg-amber-50 border-[#C5A572] text-amber-900{% else %}bg-[#FFFDF9] border-[#C5A572] text-[#800020]{% endif %}">
+  <div
+    data-alert-box
+    data-auto-dismiss="5000"
+    role="{% if 'error' in message.tags or 'warning' in message.tags %}alert{% else %}status{% endif %}"
+    class="fp-fade-in flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-sm border shadow-sm {% if 'error' in message.tags %}bg-rose-50 border-rose-200 text-rose-800{% elif 'warning' in message.tags %}bg-amber-50 border-[#C5A572] text-amber-900{% else %}bg-[#FFFDF9] border-[#C5A572] text-[#800020]{% endif %}"
+  >
     <div class="flex items-center gap-2.5">
-      <i data-lucide="{% if message.tags == 'error' %}alert-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}check-circle-2{% endif %}" class="w-4 h-4 shrink-0 {% if message.tags != 'error' and message.tags != 'warning' %}text-[#C5A572]{% endif %}"></i>
+      <i data-lucide="{% if 'error' in message.tags %}alert-circle{% elif 'warning' in message.tags %}alert-triangle{% else %}check-circle-2{% endif %}" class="w-4 h-4 shrink-0 {% if 'error' not in message.tags and 'warning' not in message.tags %}text-[#7A5C2E]{% endif %}" aria-hidden="true"></i>
       <span>{{ message }}</span>
     </div>
-    <button type="button" data-dismiss-alert aria-label="Dismiss message" class="opacity-60 hover:opacity-100 transition-opacity">
-      <i data-lucide="x" class="w-4 h-4"></i>
+    <button type="button" data-dismiss-alert aria-label="Dismiss message" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-lg opacity-70 hover:opacity-100 hover:bg-black/5 transition-opacity">
+      <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
     </button>
   </div>
   {% endfor %}

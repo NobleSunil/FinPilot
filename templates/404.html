@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — FinPilot{% endblock %}
+{% block body %}
+<main class="min-h-screen flex items-center justify-center px-4 py-12">
+  <div class="fp-card max-w-md w-full p-8 text-center">
+    <p class="text-xs font-bold uppercase tracking-widest text-[#800020]">404 · Not Found</p>
+    <h1 class="fp-display text-2xl font-bold text-[#23191B] mt-2">We couldn't find that page</h1>
+    <p class="text-sm text-[#6E5D61] mt-2">The link may be outdated or the item may have been deleted.</p>
+    <div class="mt-6 flex justify-center gap-3">
+      <a href="{% url 'dashboard' %}" class="fp-btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">Back to Dashboard</a>
+      <a href="{% url 'landing' %}" class="fp-btn-secondary px-5 py-2.5 rounded-xl border text-sm font-semibold">Home</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

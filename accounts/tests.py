@@ -5,8 +5,9 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
-from django.test import Client, SimpleTestCase, TestCase
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
+from django.views.defaults import page_not_found, permission_denied, server_error
 
 from accounts.models import FinancialProfile
 from accounts.templatetags.currency_tags import format_inr
@@ -360,3 +361,65 @@ class SecurityHardeningTests(TestCase):
         )
         self.assertEqual(wrong_after_reset.status_code, 200)
         self.assertNotContains(wrong_after_reset, "Too many failed login attempts.")
+
+
+class UiAccessibilityAndErrorPagesTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="a11y_u", email="a11y@example.com", password="StrongPassword123!"
+        )
+        FinancialProfile.objects.create(user=self.user, onboarding_completed=True)
+        self.client.login(username="a11y_u", password="StrongPassword123!")
+
+    def test_accessibility_landmarks_and_error_describedby(self):
+        resp = self.client.get(reverse("dashboard"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '<html lang="en-IN">')
+        self.assertContains(resp, 'href="#main-content"')
+        self.assertContains(resp, 'aria-current="page"')
+        self.assertContains(resp, 'hx-indicator="#fp-htmx-indicator"')
+
+        bad = self.client.post(
+            reverse("settings"),
+            {
+                "first_name": "A",
+                "email": "not-an-email",
+                "emergency_months": "6",
+                "opening_balance": "0",
+                "risk_level": "moderate",
+                "high_interest_threshold_pct": "12",
+                "wants_pct": "20",
+                "debt_share_pct": "60",
+                "inflation_pct": "6",
+                "salary_growth_pct": "6",
+                "expense_growth_pct": "6",
+                "expected_return_pct": "10",
+                "post_retirement_return_pct": "7",
+                "retirement_years": "25",
+            },
+        )
+        self.assertEqual(bad.status_code, 200)
+        self.assertContains(bad, 'aria-describedby="id_email-error"')
+        self.assertContains(bad, 'aria-invalid="true"')
+        self.assertContains(bad, 'id="id_email-error"')
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver", "localhost"])
+    def test_custom_403_404_500_templates(self):
+        resp_404 = self.client.get("/does-not-exist-anywhere/")
+        self.assertEqual(resp_404.status_code, 404)
+        self.assertContains(resp_404, "We couldn't find that page", status_code=404)
+
+        rf = RequestFactory()
+        req = rf.get("/")
+        req.user = self.user
+        res_403 = permission_denied(req, Exception("denied"))
+        self.assertEqual(res_403.status_code, 403)
+        self.assertIn(b"403", res_403.content)
+
+        res_404 = page_not_found(req, Exception("missing"))
+        self.assertEqual(res_404.status_code, 404)
+
+        res_500 = server_error(rf.get("/"))
+        self.assertEqual(res_500.status_code, 500)
+        self.assertIn(b"500", res_500.content)
+        self.assertIn(b"Something went wrong", res_500.content)

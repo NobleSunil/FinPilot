@@ -32,11 +32,11 @@
           </td>
           <td class="px-4 py-3 text-[#6E5D61]">{{ tx.description|default:"—" }}</td>
           <td class="px-4 py-3">
-            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% elif tx.kind == 'expense' %}bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50{% else %}bg-[#FAF7F0] text-[#A68552] border border-[#C5A572]{% endif %}">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {% if tx.kind == 'income' %}bg-emerald-50 text-[#15803D] border border-emerald-200{% elif tx.kind == 'expense' %}bg-[#FAF7F0] text-[#800020] border border-[#C5A572]/50{% else %}bg-[#FAF7F0] text-[#7A5C2E] border border-[#C5A572]{% endif %}">
               {{ tx.get_kind_display }}
             </span>
           </td>
-          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#15803D]{% elif tx.kind == 'expense' %}text-[#23191B]{% else %}text-[#A68552]{% endif %}">
+          <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums {% if tx.kind == 'income' %}text-[#15803D]{% elif tx.kind == 'expense' %}text-[#23191B]{% else %}text-[#7A5C2E]{% endif %}">
             {% if tx.kind == 'income' %}+{% elif tx.kind == 'expense' %}-{% endif %}{{ tx.amount|inr }}
           </td>
           <td class="px-4 py-3 text-right whitespace-nowrap space-x-3 fp-row-actions">
