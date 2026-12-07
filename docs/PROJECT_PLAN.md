@@ -4,10 +4,10 @@
 FinPilot is an MCA major project personal finance platform built with Django 5.2 LTS, PostgreSQL, Django Templates, HTMX, Tailwind CSS, and Chart.js.
 - **Phase 1 (Complete):** Authentication, onboarding baseline, transactions ledger, category management, monthly budgets, recurring items, and cashflow dashboard.
 - **Phase 2A (Complete):** Debt & Loans (`/debt/`, `/debt/compare/`), Goals & Emergency Fund (`/goals/`), Investments & 3-scenario SIP projections (`/investments/`), and Net Worth dashboard integration.
-- **Phase 2B (Planned):** Salary Allocation waterfall, Forecasting, and Insights.
+- **Phase 2B (Complete):** Smart Salary Allocation (`/allocation/`), Forecasting & Retirement (`/forecast/`), Rule-based Insights (`/insights/`), and editable Settings assumptions.
 
 ## 2. Architecture & Isolation Rules
-- **Pure-Python Financial Math:** All formulas live exclusively in `planning/calculators/` (`basic.py`, `loans.py`, `growth.py`, `goals.py`) using `Decimal` (`ROUND_HALF_UP` to 2 decimal places) with zero Django imports.
+- **Pure-Python Financial Math:** All formulas live exclusively in `planning/calculators/` (`basic.py`, `loans.py`, `growth.py`, `goals.py`, `allocation.py`, `forecast.py`) using `Decimal` (`ROUND_HALF_UP` to 2 decimal places) with zero Django imports.
 - **ORM Aggregation Separation:** Querying and aggregation live in `finance/services.py`; views and templates contain no formulas.
 - **Strict User Isolation:** Every queryset is filtered by `request.user`, every object lookup uses `get_object_or_404` on a user-scoped queryset, and forms restrict relational choices to the current user.
 
@@ -22,12 +22,18 @@ FinPilot is an MCA major project personal finance platform built with Django 5.2
 - Monthly compounding at `(annual_rate / 100) / 12` with end-of-month payments.
 - `apply_repayments()` processes chronological transfers assuming **one repayment per month**: each repayment covers `outstanding * rate / 12` as interest first, then reduces principal (never below 0).
 
-## 5. Phase 2B Salary Allocation Waterfall
-1. Essential fixed obligations & recurring bills
-2. Minimum debt/EMI commitments
-3. Emergency fund & goal contributions
-4. Long-term investment SIPs
-5. Discretionary lifestyle budgets
+## 5. Phase 2B Salary Allocation Waterfall, Forecasting & Insights
+- *Disclaimer: All Phase 2B projections and suggestions are illustrative, based on editable assumptions in Settings, and not financial advice.*
+- **Salary Allocation (`/allocation/`):** Strictly ordered waterfall capped by remaining income:
+  1. Essential expenses (`essentials`) and 2. Mandatory EMIs (`mandatory_emis`) — if `income < 1 + 2`, stops in deficit mode with shortfall warning and no goal/investment suggestions.
+  3. Wants reserve: `min(max(wants_pct% x income, nonessential_recurring), available)` (`wants_pct` default 20%, max 60%).
+  4. Emergency minimum: gap to 1 month of essentials spread over 3 months (`gap_min / 3`).
+  5. High-interest debt extra: `min(debt_share_pct% x available, qualifying outstanding)` targeting highest rate >= `high_interest_threshold_pct` (default 12%) first.
+  6. Emergency full target: remaining gap spread over 6 months (`gap / 6`).
+  7. Priority goals (priority `1` first, then larger required monthly) capped at `required_monthly`.
+  8. Risk-profile investments (`ALLOCATION_BY_RISK`, gated on emergency saved + step 4/6 >= 1 month essentials), with remainder kept as `unallocated` cash buffer.
+- **Forecasting & Retirement (`/forecast/`):** Net worth projection (`project_net_worth`) grows income and expenses annually, compounds current investments + annual surplus at expected return (-2%/base/+2% scenarios), and keeps non-retirement goal savings & loan principal static as a simplification. Retirement calculator (`retirement`) inflates monthly expenses to retirement age and computes corpus needed for a 25-year (default, 5-50) post-retirement drawdown.
+- **Insights (`/insights/`):** Deterministic rule engine (`R1`-`R11` in `planning/insights.py`) flagging deficit cashflow, high debt-to-income, overdue items, emergency shortfall, budget overruns, high-interest debt, low/healthy savings rate, idle cash, no investments, and loan interest dominance, with expandable data explanations.
 
 ## 6. Engineering Rules (`AGENTS.md`)
 - No new dependencies without explicit approval; keep codebase lean and reuse shared templates/components.

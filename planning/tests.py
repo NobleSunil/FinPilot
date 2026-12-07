@@ -784,3 +784,201 @@ class Phase2BServiceTests(DjangoTestCase):
         self.assertEqual(defaults["avg_investment_contribution"], Decimal("5000.00"))
         self.assertEqual(defaults["current_age"], 28)
         self.assertEqual(defaults["retirement_age"], 58)
+
+
+class Phase2BIntegrationTests(DjangoTestCase):
+    def setUp(self):
+        self.User = get_user_model()
+        self.user = self.User.objects.create_user(
+            username="p2b_user", email="p2b@example.com", password="Password123!"
+        )
+        self.other = self.User.objects.create_user(
+            username="p2b_other", email="p2b_other@example.com", password="Password123!"
+        )
+        FinancialProfile.objects.create(
+            user=self.user,
+            onboarding_completed=True,
+            opening_balance=Decimal("40000.00"),
+            risk_level="moderate",
+            current_age=26,
+            retirement_age=58,
+        )
+        FinancialProfile.objects.create(user=self.other, onboarding_completed=True)
+        seed_default_categories(self.user)
+        seed_default_categories(self.other)
+        sal = Category.objects.get(user=self.user, name="Salary", kind="income")
+        rent = Category.objects.get(user=self.user, name="Rent & Housing", kind="expense")
+        today = timezone.localdate()
+        RecurringItem.objects.create(
+            user=self.user,
+            name="Monthly Salary",
+            kind=RecurringItem.Kind.INCOME,
+            amount=Decimal("100000.00"),
+            frequency=RecurringItem.Frequency.MONTHLY,
+            category=sal,
+            is_active=True,
+        )
+        Transaction.objects.create(
+            user=self.user,
+            kind=Transaction.Kind.EXPENSE,
+            category=rent,
+            amount=Decimal("30000.00"),
+            date=today,
+        )
+        Loan.objects.create(
+            user=self.user,
+            name="Personal Loan",
+            original_amount=Decimal("200000.00"),
+            annual_rate=Decimal("14.50"),
+            tenure_months=24,
+            emi_amount=Decimal("9650.00"),
+        )
+        Goal.objects.create(
+            user=self.user,
+            name="Emergency Fund",
+            goal_type=Goal.GoalType.EMERGENCY,
+            target_amount=Decimal("180000.00"),
+            initial_saved=Decimal("40000.00"),
+            priority=1,
+        )
+        Investment.objects.create(
+            user=self.user,
+            name="Nifty Index",
+            category=Investment.CategoryChoice.INDEX,
+            initial_invested=Decimal("50000.00"),
+            current_value=Decimal("50000.00"),
+        )
+
+    def test_allocation_upsert_and_user_isolation(self):
+        self.client.login(username="p2b_user", password="Password123!")
+        resp = self.client.get(reverse("allocation"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Illustrative, based on editable assumptions.")
+
+        save_1 = self.client.post(reverse("allocation_save"))
+        self.assertRedirects(save_1, reverse("allocation"))
+        save_2 = self.client.post(reverse("allocation_save"))
+        self.assertRedirects(save_2, reverse("allocation"))
+        self.assertEqual(AllocationPlan.objects.filter(user=self.user).count(), 1)
+
+        month_first = timezone.localdate().replace(day=1)
+        AllocationPlan.objects.create(
+            user=self.other,
+            month=month_first,
+            income=Decimal("55555.00"),
+            is_deficit=False,
+            lines=[{"key": "essentials", "label": "Other Secret", "amount": "55555.00"}],
+        )
+        self.client.login(username="p2b_other", password="Password123!")
+        other_resp = self.client.get(reverse("allocation"))
+        self.assertEqual(other_resp.status_code, 200)
+        self.assertNotContains(other_resp, "Personal Loan")
+
+        self.client.login(username="p2b_user", password="Password123!")
+        user_resp = self.client.get(reverse("allocation"))
+        self.assertNotContains(user_resp, "55,555.00")
+
+    def test_deficit_allocation_omits_goals_and_investments(self):
+        deficit_user = self.User.objects.create_user(
+            username="deficit_u", email="def@example.com", password="Password123!"
+        )
+        FinancialProfile.objects.create(user=deficit_user, onboarding_completed=True)
+        seed_default_categories(deficit_user)
+        sal = Category.objects.get(user=deficit_user, name="Salary", kind="income")
+        rent = Category.objects.get(user=deficit_user, name="Rent & Housing", kind="expense")
+        today = timezone.localdate()
+        RecurringItem.objects.create(
+            user=deficit_user,
+            name="Part Time",
+            kind=RecurringItem.Kind.INCOME,
+            amount=Decimal("20000.00"),
+            frequency=RecurringItem.Frequency.MONTHLY,
+            category=sal,
+            is_active=True,
+        )
+        Transaction.objects.create(
+            user=deficit_user,
+            kind=Transaction.Kind.EXPENSE,
+            category=rent,
+            amount=Decimal("28000.00"),
+            date=today,
+        )
+        self.client.login(username="deficit_u", password="Password123!")
+        resp = self.client.get(reverse("allocation"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Monthly Deficit Detected")
+        self.client.post(reverse("allocation_save"))
+        plan = AllocationPlan.objects.get(user=deficit_user)
+        self.assertTrue(plan.is_deficit)
+        keys = [row["key"] for row in plan.lines]
+        self.assertFalse(any(k.startswith(("goal_", "invest_")) for k in keys))
+
+    def test_forecast_and_insights_endpoints(self):
+        self.client.login(username="p2b_user", password="Password123!")
+        self.assertEqual(self.client.get(reverse("forecast")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("insights")).status_code, 200)
+        nw = self.client.get(
+            reverse("forecast_net_worth"),
+            {
+                "years": 10,
+                "monthly_income": "100000",
+                "monthly_expense": "40000",
+                "salary_growth_pct": "6",
+                "expense_growth_pct": "6",
+                "annual_return_pct": "10",
+            },
+        )
+        self.assertEqual(nw.status_code, 200)
+        ret_ok = self.client.post(
+            reverse("forecast_retirement"),
+            {
+                "current_age": 26,
+                "retirement_age": 58,
+                "retirement_years": 25,
+                "monthly_expense": "35000",
+                "inflation_pct": "6",
+                "pre_return_pct": "10",
+                "post_return_pct": "7",
+                "existing_savings": "50000",
+                "monthly_contribution": "15000",
+            },
+        )
+        self.assertEqual(ret_ok.status_code, 200)
+        self.assertContains(ret_ok, "Corpus Required")
+
+        ret_bad = self.client.post(
+            reverse("forecast_retirement"),
+            {
+                "current_age": 58,
+                "retirement_age": 50,
+                "retirement_years": 25,
+                "monthly_expense": "35000",
+                "inflation_pct": "6",
+                "pre_return_pct": "10",
+                "post_return_pct": "7",
+                "existing_savings": "50000",
+                "monthly_contribution": "15000",
+            },
+        )
+        self.assertEqual(ret_bad.status_code, 200)
+        self.assertContains(ret_bad, "Retirement age must be greater than current age.")
+
+        inf = self.client.get(
+            reverse("forecast_inflate"),
+            {"amount": "50000", "inflation_pct": "6", "years": 15},
+        )
+        self.assertEqual(inf.status_code, 200)
+
+    def test_seed_demo_produces_rich_insights_and_valid_allocation(self):
+        call_command("seed_demo")
+        demo_user = self.User.objects.get(username="demo")
+        snap = build_snapshot(demo_user)
+        insights = generate_insights(snap)
+        self.assertGreaterEqual(len(insights), 4)
+        alloc = allocate(allocation_inputs(demo_user))
+        self.assertFalse(alloc.is_deficit)
+        self.assertTrue(any(line.key == "debt_extra" for line in alloc.lines))
+
+        self.client.login(username="demo", password="demo12345")
+        for name in ("dashboard", "allocation", "forecast", "insights"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200)

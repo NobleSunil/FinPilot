@@ -40,11 +40,13 @@ from planning.forms import (
     RetirementForecastForm,
     TransferContributionForm,
 )
+from planning.insights import generate_insights
 from planning.investment_info import EXPECTED_RETURNS, INVESTMENT_GUIDE
 from planning.models import AllocationPlan
 from planning.services import (
     actual_vs_plan,
     allocation_inputs,
+    build_snapshot,
     forecast_defaults,
     goal_feasibility,
 )
@@ -1022,4 +1024,30 @@ def forecast_inflate_view(request):
         request,
         "planning/partials/inflate_result.html",
         {"inf_errors": form.errors},
+    )
+
+
+@onboarding_required
+def insights_view(request):
+    snap = build_snapshot(request.user)
+    all_insights = generate_insights(snap)
+
+    groups = [
+        ("high", "High Priority", [i for i in all_insights if i.severity == "high"]),
+        ("medium", "Medium Priority", [i for i in all_insights if i.severity == "medium"]),
+        ("low", "Suggestions & Prompts", [i for i in all_insights if i.severity == "low"]),
+        ("positive", "Positive Highlights", [i for i in all_insights if i.severity == "positive"]),
+    ]
+    non_empty_groups = [
+        {"severity": sev, "title": title, "items": items}
+        for sev, title, items in groups
+        if items
+    ]
+    return render(
+        request,
+        "planning/insights.html",
+        {
+            "insights": all_insights,
+            "groups": non_empty_groups,
+        },
     )

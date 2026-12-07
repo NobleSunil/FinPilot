@@ -178,3 +178,88 @@ class AuthAndOnboardingTests(TestCase):
         )
         self.assertEqual(dup_reg.status_code, 200)
         self.assertContains(dup_reg, "This username is already taken.")
+
+
+class SettingsAssumptionsTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="assume_user", email="assume@example.com", password="Password123!"
+        )
+        FinancialProfile.objects.create(user=self.user, onboarding_completed=True)
+        self.client.login(username="assume_user", password="Password123!")
+
+    def test_settings_assumptions_validation_and_persistence(self):
+        bad_wants = self.client.post(
+            reverse("settings"),
+            {
+                "first_name": "Assume",
+                "email": "assume@example.com",
+                "emergency_months": "6",
+                "opening_balance": "10000.00",
+                "risk_level": "moderate",
+                "high_interest_threshold_pct": "12.00",
+                "wants_pct": "65.00",
+                "debt_share_pct": "60.00",
+                "inflation_pct": "6.00",
+                "salary_growth_pct": "6.00",
+                "expense_growth_pct": "6.00",
+                "expected_return_pct": "10.00",
+                "post_retirement_return_pct": "7.00",
+                "current_age": "26",
+                "retirement_age": "58",
+                "retirement_years": "25",
+            },
+        )
+        self.assertEqual(bad_wants.status_code, 200)
+        self.assertContains(bad_wants, "Ensure this value is less than or equal to 60.")
+
+        bad_ages = self.client.post(
+            reverse("settings"),
+            {
+                "first_name": "Assume",
+                "email": "assume@example.com",
+                "emergency_months": "6",
+                "opening_balance": "10000.00",
+                "risk_level": "moderate",
+                "high_interest_threshold_pct": "12.00",
+                "wants_pct": "20.00",
+                "debt_share_pct": "60.00",
+                "inflation_pct": "6.00",
+                "salary_growth_pct": "6.00",
+                "expense_growth_pct": "6.00",
+                "expected_return_pct": "10.00",
+                "post_retirement_return_pct": "7.00",
+                "current_age": "55",
+                "retirement_age": "50",
+                "retirement_years": "25",
+            },
+        )
+        self.assertEqual(bad_ages.status_code, 200)
+        self.assertContains(bad_ages, "Retirement age must be greater than current age.")
+
+        ok = self.client.post(
+            reverse("settings"),
+            {
+                "first_name": "Assume",
+                "email": "assume@example.com",
+                "emergency_months": "6",
+                "opening_balance": "10000.00",
+                "risk_level": "aggressive",
+                "high_interest_threshold_pct": "11.50",
+                "wants_pct": "25.00",
+                "debt_share_pct": "50.00",
+                "inflation_pct": "6.50",
+                "salary_growth_pct": "7.00",
+                "expense_growth_pct": "5.50",
+                "expected_return_pct": "11.00",
+                "post_retirement_return_pct": "7.50",
+                "current_age": "27",
+                "retirement_age": "60",
+                "retirement_years": "25",
+            },
+        )
+        self.assertRedirects(ok, reverse("settings"))
+        profile = FinancialProfile.objects.get(user=self.user)
+        self.assertEqual(profile.wants_pct, Decimal("25.00"))
+        self.assertEqual(profile.current_age, 27)
+        self.assertEqual(profile.retirement_age, 60)

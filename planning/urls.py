@@ -17,6 +17,7 @@ from planning.views import (
     goal_list_view,
     goal_use_suggested_view,
     goal_what_if_view,
+    insights_view,
     investment_contribute_view,
     investment_create_view,
     investment_delete_view,
@@ -68,4 +69,5 @@ urlpatterns = [
     path("forecast/net-worth/", forecast_net_worth_view, name="forecast_net_worth"),
     path("forecast/retirement/", forecast_retirement_view, name="forecast_retirement"),
     path("forecast/inflate/", forecast_inflate_view, name="forecast_inflate"),
+    path("insights/", insights_view, name="insights"),
 ]

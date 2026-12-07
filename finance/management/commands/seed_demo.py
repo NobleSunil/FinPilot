@@ -48,7 +48,9 @@ class Command(BaseCommand):
         )
         if not profile.onboarding_completed:
             profile.onboarding_completed = True
-            profile.save(update_fields=["onboarding_completed"])
+        profile.current_age = 24
+        profile.retirement_age = 58
+        profile.save(update_fields=["onboarding_completed", "current_age", "retirement_age"])
 
         seed_default_categories(user)
         cats = {(c.name, c.kind): c for c in Category.objects.filter(user=user)}
@@ -166,12 +168,15 @@ class Command(BaseCommand):
             name="Education Loan",
             defaults={
                 "original_amount": Decimal("200000.00"),
-                "annual_rate": Decimal("11.00"),
+                "annual_rate": Decimal("14.50"),
                 "tenure_months": 36,
                 "opening_outstanding": Decimal("140000.00"),
                 "tracking_start": date(*_shift_month(today.year, today.month, -2), 1),
             },
         )
+        if edu_loan.annual_rate < Decimal("12.00"):
+            edu_loan.annual_rate = Decimal("14.50")
+            edu_loan.save(update_fields=["annual_rate"])
 
         emg_goal, _ = Goal.objects.get_or_create(
             user=user,
