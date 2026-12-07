@@ -8,25 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-            display: ['Outfit', 'Plus Jakarta Sans', 'system-ui', 'sans-serif']
-          },
-          colors: {
-            burgundy: { 950: '#450011', 900: '#5C0017', 800: '#800020', 700: '#9B1636' },
-            ivory: '#FAF7F0',
-            champagne: { 400: '#D9BF93', 500: '#C5A572', 600: '#A68552' }
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261207m">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261207n">
   <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
@@ -34,7 +16,7 @@
 </head>
 <body class="text-[#23191B] font-sans antialiased min-h-screen selection:bg-[#800020]/15 selection:text-[#800020]">
   {% block body %}{% endblock %}
-  <script src="{% static 'js/app.js' %}?v=20261207m" defer></script>
+  <script src="{% static 'js/app.js' %}?v=20261207n" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
