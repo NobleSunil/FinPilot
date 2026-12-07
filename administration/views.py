@@ -20,6 +20,7 @@ from administration.permissions import staff_required, superuser_required
 from administration.services import (
     add_default_category,
     delete_default_category,
+    delete_user,
     platform_stats,
     set_staff,
     set_user_active,
@@ -115,6 +116,18 @@ def staff_user_toggle_staff_view(request, pk: int):
         set_staff(request.user, target, not target.is_staff)
         verb = "granted to" if target.is_staff else "revoked from"
         messages.success(request, f"Admin access {verb} '{target.username}'.")
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    return redirect("administration:user_list")
+
+
+@staff_required
+@require_POST
+def admin_user_delete_view(request, pk: int):
+    target = get_object_or_404(User, pk=pk)
+    try:
+        username = delete_user(request.user, target)
+        messages.success(request, f"Account '{username}' deleted.")
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
     return redirect("administration:user_list")

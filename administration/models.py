@@ -17,6 +17,7 @@ class AdminActionLog(models.Model):
     class Action(models.TextChoices):
         USER_ACTIVATED = "user_activated", "User Activated"
         USER_DEACTIVATED = "user_deactivated", "User Deactivated"
+        USER_DELETED = "user_deleted", "User Deleted"
         STAFF_GRANTED = "staff_granted", "Admin Granted"
         STAFF_REVOKED = "staff_revoked", "Admin Revoked"
         DEFAULTS_UPDATED = "defaults_updated", "Defaults Updated"

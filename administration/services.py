@@ -138,12 +138,35 @@ def set_staff(actor, target, value: bool) -> None:
     with transaction.atomic():
         target.is_staff = bool(value)
         target.save(update_fields=["is_staff"])
-        action = (
-            AdminActionLog.Action.STAFF_GRANTED
-            if value
-            else AdminActionLog.Action.STAFF_REVOKED
+        log_action(
+            actor,
+            AdminActionLog.Action.STAFF_GRANTED if value else AdminActionLog.Action.STAFF_REVOKED,
+            target=target,
+            detail=target.username,
         )
-        log_action(actor, action, target=target, detail=target.username)
+
+
+def delete_user(actor, target) -> str:
+    """Permanently delete a user account atomically with guardrails and audit logging."""
+    _require_active_staff(actor)
+    if actor.pk == target.pk:
+        raise ValidationError("You cannot delete your own account.")
+    if not actor.is_superuser and (target.is_superuser or target.is_staff):
+        raise ValidationError("Only superusers can delete admin or superuser accounts.")
+    if target.is_superuser:
+        other_active_supers = (
+            User.objects.filter(is_superuser=True, is_active=True)
+            .exclude(pk=target.pk)
+            .exists()
+        )
+        if not other_active_supers:
+            raise ValidationError("Cannot delete the last active superuser.")
+
+    username = target.username
+    with transaction.atomic():
+        target.delete()
+        log_action(actor, AdminActionLog.Action.USER_DELETED, target=None, detail=username)
+    return username
 
 
 def update_defaults(actor, form_data: dict) -> SystemDefaults:

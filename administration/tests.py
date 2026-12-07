@@ -19,6 +19,7 @@ from administration.models import AdminActionLog, DefaultCategory, SystemDefault
 from administration.services import (
     add_default_category,
     delete_default_category,
+    delete_user,
     platform_stats,
     set_staff,
     set_user_active,
@@ -193,6 +194,7 @@ class AdminPanelSecurityPrivacyTests(TestCase):
         action_names = {
             "user_toggle_active",
             "user_toggle_staff",
+            "user_delete",
             "category_toggle",
             "category_delete",
             "feedback_update",
@@ -588,5 +590,48 @@ class AdminPanelSecurityPrivacyTests(TestCase):
         self.assertTrue(
             AdminActionLog.objects.filter(
                 action=AdminActionLog.Action.FEEDBACK_UPDATED, target_user=self.normal
+            ).exists()
+        )
+
+    def test_admin_delete_user_guardrails_and_audit_log(self):
+        # Cannot delete self or last active superuser, and non-superuser cannot delete admin
+        with self.assertRaises(ValidationError):
+            delete_user(self.superuser, self.superuser)
+        with self.assertRaises(ValidationError):
+            delete_user(self.staff, self.superuser)
+        other_admin = User.objects.create_user(
+            username="p3_other_admin",
+            email="otheradmin@example.com",
+            password="StrongPassword123!",
+            is_staff=True,
+        )
+        with self.assertRaises(ValidationError):
+            delete_user(self.staff, other_admin)
+
+        # GET returns 405; CSRF-less POST returns 403; valid POST deletes user and writes audit
+        self.client.force_login(self.staff)
+        self.assertEqual(
+            self.client.get(
+                reverse("administration:user_delete", kwargs={"pk": self.normal.pk})
+            ).status_code,
+            405,
+        )
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.superuser)
+        self.assertEqual(
+            csrf_client.post(
+                reverse("administration:user_delete", kwargs={"pk": self.normal.pk})
+            ).status_code,
+            403,
+        )
+
+        resp = self.client.post(
+            reverse("administration:user_delete", kwargs={"pk": self.normal.pk})
+        )
+        self.assertRedirects(resp, reverse("administration:user_list"))
+        self.assertFalse(User.objects.filter(pk=self.normal.pk).exists())
+        self.assertTrue(
+            AdminActionLog.objects.filter(
+                action=AdminActionLog.Action.USER_DELETED, detail="p3_user"
             ).exists()
         )

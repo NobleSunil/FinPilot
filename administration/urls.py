@@ -3,6 +3,7 @@ from django.urls import path
 from administration.views import (
     admin_feedback_list_view,
     admin_feedback_update_view,
+    admin_user_delete_view,
     staff_audit_list_view,
     staff_category_create_view,
     staff_category_delete_view,
@@ -30,6 +31,11 @@ urlpatterns = [
         "users/<int:pk>/toggle-staff/",
         staff_user_toggle_staff_view,
         name="user_toggle_staff",
+    ),
+    path(
+        "users/<int:pk>/delete/",
+        admin_user_delete_view,
+        name="user_delete",
     ),
     path("defaults/", staff_defaults_view, name="defaults"),
     path("categories/", staff_category_list_view, name="category_list"),
