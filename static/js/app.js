@@ -16,16 +16,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const rootEl = document.documentElement;
   const sidebar = document.getElementById("app-sidebar");
   const sidebarToggle = document.getElementById("sidebar-toggle");
-  const sidebarClose = document.getElementById("sidebar-close");
+  const sidebarEdgeToggle = document.getElementById("sidebar-edge-toggle");
   const sidebarBackdrop = document.getElementById("sidebar-backdrop");
   const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 
   const syncSidebarAria = () => {
-    if (!sidebarToggle) return;
     const isOpen = isDesktop()
       ? !rootEl.classList.contains("fp-sidebar-collapsed")
       : rootEl.classList.contains("fp-mobile-sidebar-open");
-    sidebarToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    const label = isOpen ? "Close navigation menu" : "Open navigation menu";
+    if (sidebarToggle) {
+      sidebarToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+    if (sidebarEdgeToggle) {
+      sidebarEdgeToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      sidebarEdgeToggle.setAttribute("aria-label", label);
+      sidebarEdgeToggle.setAttribute("title", label);
+    }
   };
 
   const setDesktopCollapsed = (collapsed) => {
@@ -40,28 +47,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const setMobileOpen = (open) => {
     rootEl.classList.toggle("fp-mobile-sidebar-open", open);
-    if (sidebarBackdrop) sidebarBackdrop.classList.toggle("hidden", !open);
     syncSidebarAria();
   };
 
-  if (sidebar && sidebarToggle) {
+  const toggleSidebar = () => {
+    if (isDesktop()) {
+      setDesktopCollapsed(!rootEl.classList.contains("fp-sidebar-collapsed"));
+    } else {
+      setMobileOpen(!rootEl.classList.contains("fp-mobile-sidebar-open"));
+    }
+  };
+
+  if (sidebar) {
     syncSidebarAria();
-    sidebarToggle.addEventListener("click", () => {
-      if (isDesktop()) {
-        setDesktopCollapsed(!rootEl.classList.contains("fp-sidebar-collapsed"));
-      } else {
-        setMobileOpen(!rootEl.classList.contains("fp-mobile-sidebar-open"));
-      }
-    });
-  }
-  if (sidebarClose) {
-    sidebarClose.addEventListener("click", () => {
-      if (isDesktop()) {
-        setDesktopCollapsed(true);
-      } else {
-        setMobileOpen(false);
-      }
-    });
+    if (sidebarToggle) sidebarToggle.addEventListener("click", toggleSidebar);
+    if (sidebarEdgeToggle) sidebarEdgeToggle.addEventListener("click", toggleSidebar);
   }
   if (sidebarBackdrop) {
     sidebarBackdrop.addEventListener("click", () => setMobileOpen(false));

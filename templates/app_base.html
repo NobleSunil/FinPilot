@@ -10,13 +10,25 @@
 {% endblock %}
 {% block body %}
 <div class="min-h-screen flex">
-  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-[#23191B]/45 backdrop-blur-sm lg:hidden"></div>
+  <div id="sidebar-backdrop" class="fp-sidebar-backdrop fixed inset-0 z-30 bg-[#23191B]/45 backdrop-blur-sm lg:hidden"></div>
 
   <aside
     id="app-sidebar"
     aria-label="Sidebar navigation"
     class="fp-sidebar fixed inset-y-0 left-0 z-40 w-64 flex flex-col"
   >
+    <button
+      id="sidebar-edge-toggle"
+      type="button"
+      title="Close navigation menu"
+      aria-expanded="true"
+      aria-controls="app-sidebar"
+      aria-label="Close navigation menu"
+      class="fp-sidebar-arrow"
+    >
+      <i data-lucide="chevron-left" class="w-4 h-4"></i>
+    </button>
+
     <div class="h-16 px-5 flex items-center justify-between border-b border-[#C5A572]/25 shrink-0">
       <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 font-bold text-[#FAF7F0] tracking-tight group">
         <span class="w-9 h-9 rounded-xl bg-[#FAF7F0] text-[#800020] ring-1 ring-[#C5A572] flex items-center justify-center shadow-sm transition-transform duration-200 group-hover:scale-105">
@@ -27,15 +39,6 @@
           <span class="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#E2C99C]/80">Personal Wealth</span>
         </span>
       </a>
-      <button
-        id="sidebar-close"
-        type="button"
-        title="Close sidebar"
-        aria-label="Close navigation menu"
-        class="p-1.5 rounded-lg text-[#E2C99C] hover:bg-white/10 hover:text-[#FAF7F0] transition-colors"
-      >
-        <i data-lucide="panel-left-close" class="w-4 h-4"></i>
-      </button>
     </div>
 
     <nav class="fp-sidebar-scroll flex-1 overflow-y-auto px-3.5 py-5 space-y-5 text-[13.5px]">
@@ -115,13 +118,13 @@
         <button
           id="sidebar-toggle"
           type="button"
-          title="Toggle navigation menu"
-          aria-expanded="true"
+          title="Open navigation menu"
+          aria-expanded="false"
           aria-controls="app-sidebar"
-          aria-label="Toggle navigation menu"
-          class="p-2 rounded-xl border border-[#C5A572]/55 bg-[#FFFDF9] text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
+          aria-label="Open navigation menu"
+          class="lg:hidden p-2 rounded-xl border border-[#C5A572]/55 bg-[#FFFDF9] text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
         >
-          <i data-lucide="panel-left" class="w-4 h-4"></i>
+          <i data-lucide="menu" class="w-4 h-4"></i>
         </button>
         <a href="{% url 'dashboard' %}" class="fp-topbar-brand items-center gap-2 font-bold text-[#800020]">
           <i data-lucide="compass" class="w-4 h-4 text-[#C5A572]"></i>
