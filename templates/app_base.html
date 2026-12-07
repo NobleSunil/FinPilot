@@ -1,12 +1,21 @@
 {% extends "base.html" %}
+{% block head_extra %}
+<script>
+  try {
+    if (window.localStorage.getItem("fpSidebarCollapsed") === "1") {
+      document.documentElement.classList.add("fp-sidebar-collapsed");
+    }
+  } catch (e) {}
+</script>
+{% endblock %}
 {% block body %}
 <div class="min-h-screen flex">
-  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-[#23191B]/45 backdrop-blur-xs lg:hidden"></div>
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-[#23191B]/45 backdrop-blur-sm lg:hidden"></div>
 
   <aside
     id="app-sidebar"
     aria-label="Sidebar navigation"
-    class="fp-sidebar fixed inset-y-0 left-0 z-40 w-64 flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out"
+    class="fp-sidebar fixed inset-y-0 left-0 z-40 w-64 flex flex-col"
   >
     <div class="h-16 px-5 flex items-center justify-between border-b border-[#C5A572]/25 shrink-0">
       <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 font-bold text-[#FAF7F0] tracking-tight group">
@@ -21,10 +30,11 @@
       <button
         id="sidebar-close"
         type="button"
+        title="Close sidebar"
         aria-label="Close navigation menu"
-        class="lg:hidden p-1.5 rounded-lg text-[#FAF7F0]/80 hover:bg-white/10 hover:text-[#FAF7F0]"
+        class="p-1.5 rounded-lg text-[#E2C99C] hover:bg-white/10 hover:text-[#FAF7F0] transition-colors"
       >
-        <i data-lucide="x" class="w-4 h-4"></i>
+        <i data-lucide="panel-left-close" class="w-4 h-4"></i>
       </button>
     </div>
 
@@ -96,66 +106,28 @@
           </a>
         </div>
       </div>
-
-      <div class="pt-4 border-t border-[#C5A572]/20">
-        <p class="fp-side-heading px-3 mb-2">Account</p>
-        <div class="space-y-1">
-          <a href="{% url 'settings' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if request.resolver_match.url_name == 'settings' %}fp-side-link-active{% endif %}">
-            <i data-lucide="settings" class="w-4 h-4 shrink-0 {% if request.resolver_match.url_name == 'settings' %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
-            <span>Settings &amp; Assumptions</span>
-          </a>
-          <a href="{% url 'password_change' %}" class="fp-side-link flex items-center gap-3 px-3 py-2.5 {% if 'password_change' in request.resolver_match.url_name %}fp-side-link-active{% endif %}">
-            <i data-lucide="key-round" class="w-4 h-4 shrink-0 {% if 'password_change' in request.resolver_match.url_name %}text-[#800020]{% else %}text-[#C5A572]{% endif %}"></i>
-            <span>Change Password</span>
-          </a>
-        </div>
-      </div>
     </nav>
-
-    <div class="p-3.5 border-t border-[#C5A572]/25 bg-[#4D0013]/55 shrink-0">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-8 h-8 rounded-full bg-[#FAF7F0] text-[#800020] ring-1 ring-[#C5A572] text-xs font-bold flex items-center justify-center uppercase shrink-0">
-            {{ request.user.first_name|default:request.user.username|slice:":1" }}
-          </span>
-          <div class="min-w-0">
-            <p class="text-xs font-semibold text-[#FAF7F0] truncate">{{ request.user.first_name|default:request.user.username }}</p>
-            <p class="text-[11px] text-[#E2C99C]/75 truncate">{{ request.user.email }}</p>
-          </div>
-        </div>
-        <form method="post" action="{% url 'logout' %}" class="shrink-0">
-          {% csrf_token %}
-          <button
-            type="submit"
-            title="Sign Out"
-            aria-label="Sign Out"
-            class="p-2 rounded-lg text-[#E2C99C] hover:bg-white/10 hover:text-[#FAF7F0] transition-colors"
-          >
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-          </button>
-        </form>
-      </div>
-    </div>
   </aside>
 
-  <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
+  <div id="main-shell" class="fp-main-shell flex-1 flex flex-col min-w-0">
     <header class="fp-utility-bar sticky top-0 z-20 h-14 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <button
           id="sidebar-toggle"
           type="button"
-          aria-expanded="false"
+          title="Toggle navigation menu"
+          aria-expanded="true"
           aria-controls="app-sidebar"
-          aria-label="Open navigation menu"
-          class="lg:hidden p-2 rounded-xl border border-[#C5A572]/55 bg-[#FFFDF9] text-[#800020] hover:border-[#C5A572] shadow-xs"
+          aria-label="Toggle navigation menu"
+          class="p-2 rounded-xl border border-[#C5A572]/55 bg-[#FFFDF9] text-[#800020] hover:border-[#C5A572] hover:bg-[#FAF7F0] shadow-sm transition-colors"
         >
-          <i data-lucide="menu" class="w-5 h-5"></i>
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
         </button>
-        <a href="{% url 'dashboard' %}" class="lg:hidden flex items-center gap-2 font-bold text-[#800020]">
+        <a href="{% url 'dashboard' %}" class="fp-topbar-brand items-center gap-2 font-bold text-[#800020]">
           <i data-lucide="compass" class="w-4 h-4 text-[#C5A572]"></i>
           <span class="fp-display text-base">FinPilot</span>
         </a>
-        <span class="hidden lg:inline-flex items-center gap-1.5 text-xs text-[#6E5D61]">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#6E5D61]">
           <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#C5A572]"></i>
           <span>Private Personal Finance Workspace</span>
         </span>
@@ -172,7 +144,7 @@
             id="user-menu-toggle"
             type="button"
             aria-expanded="false"
-            class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#C5A572]/55 bg-[#FFFDF9] text-sm text-[#23191B] hover:border-[#C5A572] shadow-xs transition-all"
+            class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-[#C5A572]/55 bg-[#FFFDF9] text-sm text-[#23191B] hover:border-[#C5A572] shadow-sm transition-all"
           >
             <span class="w-6 h-6 rounded-full bg-[#800020] text-[#FAF7F0] text-[11px] font-bold flex items-center justify-center uppercase">
               {{ request.user.first_name|default:request.user.username|slice:":1" }}
@@ -191,7 +163,7 @@
             </div>
             <a href="{% url 'settings' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#23191B] hover:bg-[#FAF7F0] hover:text-[#800020] transition-colors">
               <i data-lucide="settings" class="w-4 h-4 text-[#C5A572]"></i>
-              <span>Settings</span>
+              <span>Settings &amp; Assumptions</span>
             </a>
             <a href="{% url 'category_list' %}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[#23191B] hover:bg-[#FAF7F0] hover:text-[#800020] transition-colors">
               <i data-lucide="tags" class="w-4 h-4 text-[#C5A572]"></i>

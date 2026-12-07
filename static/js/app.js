@@ -13,34 +13,67 @@ document.addEventListener("DOMContentLoaded", () => {
     window.lucide.createIcons();
   }
 
+  const rootEl = document.documentElement;
   const sidebar = document.getElementById("app-sidebar");
   const sidebarToggle = document.getElementById("sidebar-toggle");
   const sidebarClose = document.getElementById("sidebar-close");
   const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+  const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 
-  const setSidebarOpen = (open) => {
-    if (!sidebar) return;
-    sidebar.classList.toggle("-translate-x-full", !open);
-    if (sidebarBackdrop) sidebarBackdrop.classList.toggle("hidden", !open);
-    if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  const syncSidebarAria = () => {
+    if (!sidebarToggle) return;
+    const isOpen = isDesktop()
+      ? !rootEl.classList.contains("fp-sidebar-collapsed")
+      : rootEl.classList.contains("fp-mobile-sidebar-open");
+    sidebarToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
   };
 
-  if (sidebarToggle) {
+  const setDesktopCollapsed = (collapsed) => {
+    rootEl.classList.toggle("fp-sidebar-collapsed", collapsed);
+    try {
+      window.localStorage.setItem("fpSidebarCollapsed", collapsed ? "1" : "0");
+    } catch {
+      /* ignore storage errors */
+    }
+    syncSidebarAria();
+  };
+
+  const setMobileOpen = (open) => {
+    rootEl.classList.toggle("fp-mobile-sidebar-open", open);
+    if (sidebarBackdrop) sidebarBackdrop.classList.toggle("hidden", !open);
+    syncSidebarAria();
+  };
+
+  if (sidebar && sidebarToggle) {
+    syncSidebarAria();
     sidebarToggle.addEventListener("click", () => {
-      const isClosed = sidebar && sidebar.classList.contains("-translate-x-full");
-      setSidebarOpen(Boolean(isClosed));
+      if (isDesktop()) {
+        setDesktopCollapsed(!rootEl.classList.contains("fp-sidebar-collapsed"));
+      } else {
+        setMobileOpen(!rootEl.classList.contains("fp-mobile-sidebar-open"));
+      }
     });
   }
   if (sidebarClose) {
-    sidebarClose.addEventListener("click", () => setSidebarOpen(false));
+    sidebarClose.addEventListener("click", () => {
+      if (isDesktop()) {
+        setDesktopCollapsed(true);
+      } else {
+        setMobileOpen(false);
+      }
+    });
   }
   if (sidebarBackdrop) {
-    sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+    sidebarBackdrop.addEventListener("click", () => setMobileOpen(false));
   }
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && sidebar && !sidebar.classList.contains("-translate-x-full")) {
-      setSidebarOpen(false);
+    if (event.key === "Escape" && !isDesktop() && rootEl.classList.contains("fp-mobile-sidebar-open")) {
+      setMobileOpen(false);
     }
+  });
+  window.addEventListener("resize", () => {
+    if (isDesktop()) setMobileOpen(false);
+    syncSidebarAria();
   });
 
   const userMenuBtn = document.getElementById("user-menu-toggle");

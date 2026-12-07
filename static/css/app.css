@@ -94,11 +94,47 @@ h1, h2, h3, h4, .fp-display {
   background-size: 38px 38px;
 }
 
-/* Burgundy Categorized Sidebar & Frosted Ivory Utility Bar */
+/* Burgundy Categorized Collapsible Sidebar & Frosted Ivory Utility Bar */
 .fp-sidebar {
   background: linear-gradient(180deg, #5C0017 0%, #800020 58%, #6B001B 100%);
   border-right: 1px solid rgba(197, 165, 114, 0.45);
   box-shadow: 6px 0 28px -12px rgba(92, 0, 23, 0.42);
+  transform: translateX(-100%);
+  transition: transform 260ms var(--fp-ease);
+}
+
+.fp-main-shell {
+  padding-left: 0;
+  transition: padding-left 260ms var(--fp-ease);
+}
+
+html.fp-mobile-sidebar-open .fp-sidebar {
+  transform: translateX(0);
+}
+
+.fp-topbar-brand {
+  display: inline-flex;
+}
+
+@media (min-width: 1024px) {
+  .fp-sidebar {
+    transform: translateX(0);
+  }
+  .fp-main-shell {
+    padding-left: 16rem;
+  }
+  .fp-topbar-brand {
+    display: none;
+  }
+  html.fp-sidebar-collapsed .fp-sidebar {
+    transform: translateX(-100%);
+  }
+  html.fp-sidebar-collapsed .fp-main-shell {
+    padding-left: 0;
+  }
+  html.fp-sidebar-collapsed .fp-topbar-brand {
+    display: inline-flex;
+  }
 }
 
 .fp-sidebar-scroll {
