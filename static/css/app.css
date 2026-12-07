@@ -94,6 +94,82 @@ h1, h2, h3, h4, .fp-display {
   background-size: 38px 38px;
 }
 
+/* Feature-Specific Subtle Background Patterns (Burgundy & Champagne Gold on Ivory) */
+.fp-bg-dashboard {
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(197, 165, 114, 0.16), transparent 38%),
+    linear-gradient(to right, rgba(197, 165, 114, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 165, 114, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+.fp-bg-ledger {
+  background-image:
+    linear-gradient(to right, transparent 64px, rgba(128, 0, 32, 0.08) 64px, rgba(128, 0, 32, 0.08) 65px, transparent 65px, transparent 69px, rgba(128, 0, 32, 0.05) 69px, rgba(128, 0, 32, 0.05) 70px, transparent 70px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(197, 165, 114, 0.14) 31px, rgba(197, 165, 114, 0.14) 32px);
+}
+
+.fp-bg-budgets {
+  background-image:
+    linear-gradient(to right, rgba(197, 165, 114, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 165, 114, 0.12) 1px, transparent 1px),
+    radial-gradient(circle at 24px 24px, rgba(128, 0, 32, 0.09) 1.5px, transparent 1.5px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+}
+
+.fp-bg-recurring {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23C5A572' stroke-opacity='0.16' stroke-width='1' stroke-dasharray='4 4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='none' stroke='%23800020' stroke-opacity='0.07' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+.fp-bg-categories {
+  background-image:
+    linear-gradient(30deg, rgba(197, 165, 114, 0.1) 12%, transparent 12.5%, transparent 87%, rgba(197, 165, 114, 0.1) 87.5%, rgba(197, 165, 114, 0.1)),
+    linear-gradient(150deg, rgba(197, 165, 114, 0.1) 12%, transparent 12.5%, transparent 87%, rgba(197, 165, 114, 0.1) 87.5%, rgba(197, 165, 114, 0.1)),
+    linear-gradient(60deg, rgba(128, 0, 32, 0.04) 25%, transparent 25.5%, transparent 75%, rgba(128, 0, 32, 0.04) 75%, rgba(128, 0, 32, 0.04));
+  background-size: 44px 76px;
+}
+
+.fp-bg-allocation {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath d='M0 18 L36 36 L72 18 M0 54 L36 72 L72 54' fill='none' stroke='%23C5A572' stroke-opacity='0.18' stroke-width='1.1'/%3E%3Cpath d='M36 0 L36 72' fill='none' stroke='%23800020' stroke-opacity='0.05' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+
+.fp-bg-debt {
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(197, 165, 114, 0.11) 0, rgba(197, 165, 114, 0.11) 1px, transparent 1px, transparent 22px),
+    linear-gradient(to bottom, rgba(128, 0, 32, 0.03), transparent 45%);
+}
+
+.fp-bg-goals {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='40' r='28' fill='none' stroke='%23C5A572' stroke-opacity='0.14' stroke-width='1'/%3E%3Ccircle cx='40' cy='40' r='16' fill='none' stroke='%23C5A572' stroke-opacity='0.16' stroke-width='1'/%3E%3Ccircle cx='40' cy='40' r='2.5' fill='%23800020' fill-opacity='0.1'/%3E%3C/svg%3E");
+  background-size: 80px 80px;
+}
+
+.fp-bg-investments {
+  background-image:
+    linear-gradient(to right, rgba(197, 165, 114, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 165, 114, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(197, 165, 114, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 165, 114, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+}
+
+.fp-bg-forecast {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cpath d='M0 66 Q 44 26 88 66' fill='none' stroke='%23C5A572' stroke-opacity='0.18' stroke-width='1.1'/%3E%3Ccircle cx='44' cy='46' r='2' fill='%23800020' fill-opacity='0.1'/%3E%3Ccircle cx='0' cy='66' r='1.5' fill='%23C5A572' fill-opacity='0.22'/%3E%3C/svg%3E");
+  background-size: 88px 88px;
+}
+
+.fp-bg-insights {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 22 Q32 32 42 32 Q32 32 32 42 Q32 32 22 32 Q32 32 32 22 Z' fill='%23C5A572' fill-opacity='0.18'/%3E%3Ccircle cx='10' cy='10' r='1.3' fill='%23800020' fill-opacity='0.09'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+.fp-bg-settings {
+  background-image: radial-gradient(rgba(197, 165, 114, 0.24) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+
 /* Burgundy Categorized Collapsible Sidebar & Center Arrow Handle */
 .fp-sidebar {
   background: linear-gradient(180deg, #5C0017 0%, #800020 56%, #6B001B 100%);
